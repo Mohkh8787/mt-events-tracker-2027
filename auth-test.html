@@ -2669,15 +2669,44 @@ const AUTH = (function(){
     st.session = s; st.token = s.access_token; st.email = (s.email || "").toLowerCase();
     window.__AUTH_TOKEN = st.token; saveSess(s);
   }
-  async function refresh(){
-    const s = st.session || loadSess();
+  function adopt(s){ st.session = s; st.token = s.access_token; st.email = (s.email || "").toLowerCase(); window.__AUTH_TOKEN = st.token; }
+  // One refresh at a time: concurrent callers share one request, other tabs are asked first (a refresh token can be spent only once).
+  async function doRefresh(){
+    const stored = loadSess();
+    if(stored && stored.access_token && stored.expires_at - now() > 120 && (!st.session || stored.access_token !== st.session.access_token)){ adopt(stored); return true; }
+    const s = stored || st.session;
     if(!s || !s.refresh_token) return false;
     try{
       const r = await ax("token?grant_type=refresh_token", {refresh_token: s.refresh_token});
       if(r.ok && r.j.access_token){ setSession(toSession(r.j, s.email)); return true; }
-      if(r.status === 400 || r.status === 401 || r.status === 403){ clearSess(); }
+      if(r.status === 400 || r.status === 401 || r.status === 403){
+        await new Promise(res=>setTimeout(res, 1200));
+        const again = loadSess();
+        if(again && again.access_token && again.access_token !== s.access_token && again.expires_at - now() > 60){ adopt(again); return true; }
+        return 'dead';
+      }
     }catch(e){}
     return false;
+  }
+  let refreshing = null;
+  async function refresh(){
+    if(!refreshing){
+      refreshing = (async ()=>{
+        try{
+          return (navigator.locks && navigator.locks.request) ? await navigator.locks.request('mtEventsRefresh', doRefresh) : await doRefresh();
+        }finally{ refreshing = null; }
+      })();
+    }
+    const res = await refreshing;
+    if(res === 'dead'){ sessionEnded(); return false; }
+    return res === true;
+  }
+  function sessionEnded(){
+    clearSess(); st.session = null; st.token = null; window.__AUTH_TOKEN = null; window.__AUTH_CAN_EDIT = false;
+    if(st.role){
+      const gate = g('accessGate'); if(gate) gate.style.display = 'flex';
+      show('authStepEmail', 'Your session ended. Sign in again with your work email.');
+    }
   }
   window.__AUTH_REFRESH = refresh;
   async function fetchMember(){
@@ -2701,7 +2730,7 @@ const AUTH = (function(){
     const gate = g('accessGate'); if(gate) gate.style.display = 'none';
     document.body.classList.add('role-' + m.role);
     applyRoleUi();
-    setInterval(()=>{ const s = st.session; if(s && s.expires_at - now() < 600) refresh(); }, 60000);
+    if(!window.__AUTH_TIMER){ window.__AUTH_TIMER = setInterval(()=>{ const s = loadSess() || st.session; if(s && s.expires_at - now() < 600) refresh(); }, 60000); }
     readyResolve(true);
   }
   function applyRoleUi(){
@@ -2773,7 +2802,12 @@ const AUTH = (function(){
     try{ if(st.token) await ax('logout', {}, st.token); }catch(e){}
     clearSess(); window.__AUTH_TOKEN = null; location.reload();
   }
-  document.addEventListener('DOMContentLoaded', ()=>{});
+  window.addEventListener('storage', e=>{
+    if(e.key !== SKEY) return;
+    if(e.newValue){
+      try{ const s = JSON.parse(e.newValue); if(s && s.access_token && (!st.session || s.expires_at > (st.session.expires_at || 0))) adopt(s); }catch(_){}
+    } else if(st.role){ location.reload(); }
+  });
   g('authSend').addEventListener('click', sendCode);
   g('authEmail').addEventListener('keydown', e=>{ if(e.key === 'Enter') sendCode(); });
   g('authVerify').addEventListener('click', verifyCode);
