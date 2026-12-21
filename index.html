@@ -2010,9 +2010,9 @@ function renderProjectsView(list){
         <div class="pv-acts"><button type="button" class="pv-hide" data-pn="${en}" title="${m.hidden?'Show this project again':'Hide this project (you can show it again from Actions → Show Hidden Rows)'}">${m.hidden?'Unhide':'Hide'}</button><button type="button" class="pv-del" data-pn="${en}" title="Delete this project and all its tasks">Delete</button></div>
       </div>
       <div class="pv-body">
-        ${pvDocsHtml(name)}
         ${tasks.length ? `<div style="overflow-x:auto;"><table class="pv-tt" style="width:${tw}px">${colgroup}${thead}<tbody>${rows}</tbody></table></div>` : `<div class="cal-empty">${filt?'No matching tasks.':'No tasks yet.'}</div>`}
         <button class="toolBtn pv-add" type="button" data-pn="${en}" style="margin-top:8px;">+ Add task to this project</button>
+        ${pvDocsHtml(name)}
       </div></div>`;
   });
   if(!shown) html += `<div class="cal-empty">${doneMode ? (filt ? 'No completed projects match the current filters.' : 'No completed projects yet — a project moves here once all its tasks are completed.') : 'No projects match the current filters.'}</div>`;
@@ -3277,12 +3277,9 @@ function pvDocsHtml(name){
     const cur = list[0], old = list.slice(1);
     const label = DOC_KINDS[kind];
     const msg = docsMsg[name+'|'+kind] ? `<div class="doc-msg">${escapeHtml(docsMsg[name+'|'+kind])}</div>` : '';
-    if(kind==='other'){
-      return `<div class="doc-slot other"><div class="doc-h"><span>${label}</span><button type="button" class="doc-btn primary doc-edit" data-docup="other" data-pn="${en}">Upload file</button></div>${list.length ? list.map(d=>docRowHtml(d)).join('') : '<div class="doc-empty">No other files.</div>'}${msg}</div>`;
-    }
     return `<div class="doc-slot"><div class="doc-h"><span>${label}</span><button type="button" class="doc-btn primary doc-edit" data-docup="${kind}" data-pn="${en}">${cur?'Replace':'Upload'}</button></div>${cur ? docRowHtml(cur) : '<div class="doc-empty">Nothing uploaded yet.</div>'}${old.length ? `<details class="doc-old"><summary>${old.length} earlier version${old.length===1?'':'s'}</summary>${old.map(d=>docRowHtml(d)).join('')}</details>` : ''}${msg}</div>`;
   };
-  return `<div class="pv-docs">${slot('planning')}${slot('report')}${slot('other')}</div>`;
+  return `<div class="pv-docs">${slot('planning')}${slot('report')}</div>`;
 }
 async function docUpload(name, kind, file){
   const k = name+'|'+kind;
@@ -3351,7 +3348,7 @@ function renderDocsView(){
   const total = DOCS.reduce((s,d)=>s+(+d.size||0),0);
   host.innerHTML = `<div class="dv-top">
       <input id="dvQ" type="search" placeholder="Search project, file or person" value="${escapeHtml(docsFilter.q)}" style="min-width:240px">
-      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option><option value="other"${docsFilter.kind==='other'?' selected':''}>Other files</option></select>
+      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option></select>
       <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;"><input id="dvAll" type="checkbox"${docsFilter.all?' checked':''}> Include earlier versions</label>
       <span class="dv-count">${view.length} file${view.length===1?'':'s'} shown · ${DOCS.length} stored · ${docSize(total)} used of about 1 GB</span>
     </div>
