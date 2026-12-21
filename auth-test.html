@@ -1837,6 +1837,12 @@ function pvAllNames(){
   DATA.forEach(d=>{ if(d.project) set.add(d.project); });
   return [...set].sort((a,b)=>a.localeCompare(b));
 }
+// documents state lives up here so the first render (before the documents code below runs) can see it
+var DOCS = [];
+var docsMsg = {};
+var DOC_KINDS = {planning:'Planning document', report:'Report', other:'Other files'};
+var DOC_MAX = 50*1024*1024;
+var docsFilter = {q:'', kind:'', all:false};
 function pvNames(){
   return pvAllNames().filter(n=>state.showHidden || !pvMeta(n).hidden);
 }
@@ -3227,10 +3233,6 @@ function renderPresence(){
 
 
 // ---------- DOCUMENTS (planning docs, reports, archive) ----------
-var DOCS = [];
-var docsMsg = {};
-var DOC_KINDS = {planning:'Planning document', report:'Report', other:'Other files'};
-var DOC_MAX = 50*1024*1024;
 function docNewKey(){ try{ return crypto.randomUUID(); }catch(e){ return 'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); } }
 function docSize(n){ n=+n||0; if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(0)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
 function docDate(s){ try{ const d=new Date(s); const p=x=>String(x).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(); }catch(e){ return ''; } }
@@ -3331,7 +3333,6 @@ async function docDelete(id){
     applyFilters();
   }catch(e){ alert('Could not delete this file ('+(e && e.message || e)+').'); }
 }
-var docsFilter = {q:'', kind:'', all:false};
 function renderDocsView(){
   const host = document.getElementById('documentsView');
   const keepQ = document.activeElement && document.activeElement.id==='dvQ';
