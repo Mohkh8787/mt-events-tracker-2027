@@ -360,6 +360,33 @@
   .pv-tt td, .pv-tt th{overflow-wrap:anywhere;}
   .pv-body thead th{cursor:default;padding:6px 16px 6px 10px;}
   .pv-card.collapsed .pv-body{display:none;}
+  .pv-docs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px;}
+  .pv-docs .doc-slot{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel);min-width:0;}
+  .pv-docs .doc-slot.other{grid-column:1 / -1;}
+  .doc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
+  .doc-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;min-width:0;}
+  .doc-row .doc-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .doc-meta{font-size:11.5px;color:var(--sub);white-space:nowrap;}
+  .doc-empty{font-size:12.5px;color:var(--sub);}
+  .doc-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;font-family:inherit;}
+  .doc-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .doc-btn.danger:hover{border-color:var(--red);color:var(--red);}
+  .doc-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .doc-old{margin-top:4px;font-size:12px;}
+  .doc-old summary{cursor:pointer;color:var(--sub);}
+  .doc-msg{font-size:12px;color:var(--red);margin-top:4px;}
+  body.ro .doc-edit{display:none !important;}
+  .dv-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+  .dv-top input,.dv-top select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--panel);color:var(--ink);font-family:inherit;}
+  .dv-top .dv-count{margin-left:auto;font-size:12.5px;color:var(--sub);}
+  table.dv-t{width:100%;border-collapse:collapse;font-size:13px;}
+  table.dv-t th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);padding:8px 10px;border-bottom:1px solid var(--line);}
+  table.dv-t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .dv-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--gray-soft);color:var(--sub);}
+  .dv-tag.planning{background:var(--blue-soft);color:var(--blue);} .dv-tag.report{background:var(--green-soft);color:var(--green);}
+  .dv-del{font-size:11px;color:var(--amber);margin-left:6px;}
+  @media (max-width:760px){ .pv-docs{grid-template-columns:1fr;} }
+
   .pv-card.collapsed .caret{transform:rotate(-90deg);}
   /* Actions dropdown */
   .menu-wrap{position:relative;display:inline-block;}
@@ -541,6 +568,7 @@
         <button data-view="completed">Completed</button>
         <button data-view="calendar">Calendar</button>
         <button data-view="presence">Presence</button>
+        <button data-view="documents">Documents</button>
       </div>
     </div>
     <div class="count-line" id="countLine" style="display:none"></div>
@@ -580,6 +608,7 @@
   <div class="panel" id="calendarView" style="display:none;"></div>
 
   <div class="panel" id="presenceView" style="display:none;"></div>
+  <div class="panel" id="documentsView" style="display:none;"></div>
 
   <div class="panel" id="projectsView" style="display:none;"></div>
 
@@ -1808,6 +1837,12 @@ function pvAllNames(){
   DATA.forEach(d=>{ if(d.project) set.add(d.project); });
   return [...set].sort((a,b)=>a.localeCompare(b));
 }
+// documents state lives up here so the first render (before the documents code below runs) can see it
+var DOCS = [];
+var docsMsg = {};
+var DOC_KINDS = {planning:'Planning document', report:'Report', other:'Other files'};
+var DOC_MAX = 50*1024*1024;
+var docsFilter = {q:'', kind:'', all:false};
 function pvNames(){
   return pvAllNames().filter(n=>state.showHidden || !pvMeta(n).hidden);
 }
@@ -1975,6 +2010,7 @@ function renderProjectsView(list){
         <div class="pv-acts"><button type="button" class="pv-hide" data-pn="${en}" title="${m.hidden?'Show this project again':'Hide this project (you can show it again from Actions → Show Hidden Rows)'}">${m.hidden?'Unhide':'Hide'}</button><button type="button" class="pv-del" data-pn="${en}" title="Delete this project and all its tasks">Delete</button></div>
       </div>
       <div class="pv-body">
+        ${pvDocsHtml(name)}
         ${tasks.length ? `<div style="overflow-x:auto;"><table class="pv-tt" style="width:${tw}px">${colgroup}${thead}<tbody>${rows}</tbody></table></div>` : `<div class="cal-empty">${filt?'No matching tasks.':'No tasks yet.'}</div>`}
         <button class="toolBtn pv-add" type="button" data-pn="${en}" style="margin-top:8px;">+ Add task to this project</button>
       </div></div>`;
@@ -2138,12 +2174,14 @@ function applyFilters(){
   document.getElementById('kanbanView').style.display = state.view==='kanban' ? '' : 'none';
   document.getElementById('calendarView').style.display = state.view==='calendar' ? '' : 'none';
   document.getElementById('presenceView').style.display = state.view==='presence' ? '' : 'none';
+  document.getElementById('documentsView').style.display = state.view==='documents' ? '' : 'none';
   document.getElementById('projectsView').style.display = (state.view==='projects' || state.view==='completed') ? '' : 'none';
 
   if(state.view==='table') renderTable(list);
   else if(state.view==='project') renderProjectView(list);
   else if(state.view==='calendar') renderCalendar(list);
   else if(state.view==='presence') renderPresence();
+  else if(state.view==='documents') renderDocsView();
   else if(state.view==='projects' || state.view==='completed') renderProjectsView(list);
   else renderKanban(list);
 
@@ -2727,6 +2765,7 @@ const AUTH = (function(){
   function approve(m){
     st.role = m.role; st.name = m.name || st.email;
     window.__AUTH_CAN_EDIT = (m.role === 'admin' || m.role === 'editor');
+    window.__AUTH_ROLE = m.role;
     const gate = g('accessGate'); if(gate) gate.style.display = 'none';
     document.body.classList.add('role-' + m.role);
     applyRoleUi();
@@ -3190,6 +3229,155 @@ function renderPresence(){
   btn.addEventListener('click', ()=>{
     openModal('Manage team', '<div style="font-size:12.5px;color:var(--sub);margin-bottom:10px;">Only people on this list can sign in. Admin can change everything and manage this list. Editor can change data. Viewer can only look.</div><div id="tmHost">Loading\u2026</div>', overlay=>render(overlay));
   });
+})();
+
+
+// ---------- DOCUMENTS (planning docs, reports, archive) ----------
+function docNewKey(){ try{ return crypto.randomUUID(); }catch(e){ return 'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); } }
+function docSize(n){ n=+n||0; if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(0)+' KB'; return (n/1048576).toFixed(1)+' MB'; }
+function docDate(s){ try{ const d=new Date(s); const p=x=>String(x).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(); }catch(e){ return ''; } }
+function docAdmin(){ return window.__AUTH_ROLE === 'admin'; }
+function docCanEdit(){ return !!window.__AUTH_CAN_EDIT; }
+async function docFetch(url, opts, retried){
+  opts = opts || {};
+  const h = Object.assign({}, SB_HEADERS, opts.headers || {});
+  const res = await fetch(url, Object.assign({}, opts, {headers:h}));
+  if(res.status === 401 && !retried && window.__AUTH_REFRESH){ if(await window.__AUTH_REFRESH()) return docFetch(url, opts, true); }
+  return res;
+}
+async function loadDocs(){
+  try{
+    const res = await docFetch(SB_URL+'/rest/v1/project_documents?select=*&order=uploaded_at.desc&limit=2000');
+    if(!res.ok) return false;
+    const next = await res.json();
+    const sig = x=>x.map(d=>d.id).join(',');
+    const changed = sig(next) !== sig(DOCS);
+    DOCS = next;
+    if(!changed) return true;
+    const ae = document.activeElement;
+    if(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && ae.id!=='dvQ') return true;
+    if(state.view==='documents') renderDocsView();
+    else if(state.view==='projects' || state.view==='completed') renderProjectsView(getFiltered());
+    return true;
+  }catch(e){ return false; }
+}
+function docsFor(name){
+  const m = PROJECTS.find(p=>p.name===name);
+  if(!m || !m.docKey) return [];
+  return DOCS.filter(d=>d.doc_key===m.docKey);
+}
+function docRowHtml(d, small){
+  return `<div class="doc-row"><span class="doc-name" dir="auto" title="${escapeHtml(d.file_name)}">${escapeHtml(d.file_name)}</span><span class="doc-meta">${docSize(d.size)} · ${escapeHtml(d.uploaded_by_name||d.uploaded_by_email||'')} · ${docDate(d.uploaded_at)}</span><button type="button" class="doc-btn" data-docdl="${d.id}">Download</button>${docAdmin()?`<button type="button" class="doc-btn danger" data-docdel="${d.id}">Delete</button>`:''}</div>`;
+}
+function pvDocsHtml(name){
+  const mine = docsFor(name);
+  const en = escapeHtml(name);
+  const slot = kind=>{
+    const list = mine.filter(d=>d.kind===kind);
+    const cur = list[0], old = list.slice(1);
+    const label = DOC_KINDS[kind];
+    const msg = docsMsg[name+'|'+kind] ? `<div class="doc-msg">${escapeHtml(docsMsg[name+'|'+kind])}</div>` : '';
+    if(kind==='other'){
+      return `<div class="doc-slot other"><div class="doc-h"><span>${label}</span><button type="button" class="doc-btn primary doc-edit" data-docup="other" data-pn="${en}">Upload file</button></div>${list.length ? list.map(d=>docRowHtml(d)).join('') : '<div class="doc-empty">No other files.</div>'}${msg}</div>`;
+    }
+    return `<div class="doc-slot"><div class="doc-h"><span>${label}</span><button type="button" class="doc-btn primary doc-edit" data-docup="${kind}" data-pn="${en}">${cur?'Replace':'Upload'}</button></div>${cur ? docRowHtml(cur) : '<div class="doc-empty">Nothing uploaded yet.</div>'}${old.length ? `<details class="doc-old"><summary>${old.length} earlier version${old.length===1?'':'s'}</summary>${old.map(d=>docRowHtml(d)).join('')}</details>` : ''}${msg}</div>`;
+  };
+  return `<div class="pv-docs">${slot('planning')}${slot('report')}${slot('other')}</div>`;
+}
+async function docUpload(name, kind, file){
+  const k = name+'|'+kind;
+  docsMsg[k] = '';
+  if(!file) return;
+  if(file.size > DOC_MAX){ docsMsg[k] = 'This file is '+docSize(file.size)+'. The limit is 50 MB.'; applyFilters(); return; }
+  if(!file.size){ docsMsg[k] = 'This file is empty.'; applyFilters(); return; }
+  const m = pvEnsureMeta(name);
+  if(!m.docKey){ m.docKey = docNewKey(); persistProjects(); }
+  const ext = (file.name.match(/\.[A-Za-z0-9]{1,8}$/)||[''])[0].toLowerCase();
+  const path = m.docKey + '/' + docNewKey() + ext;
+  docsMsg[k] = 'Uploading '+file.name+'…'; applyFilters();
+  try{
+    const up = await docFetch(SB_URL+'/storage/v1/object/project-docs/'+path, {method:'POST', headers:{'Content-Type': file.type || 'application/octet-stream', 'x-upsert':'false'}, body:file});
+    if(!up.ok){ let t=''; try{ t = (await up.json()).message || ''; }catch(e){} throw new Error(t || ('Upload failed ('+up.status+')')); }
+    const who = (document.getElementById('acctWho')||{}).textContent || '';
+    const nm = who.split(' \u00b7 ')[0] || '';
+    const row = {doc_key:m.docKey, project_name:name, kind, file_name:file.name, storage_path:path, size:file.size, mime:file.type||null, uploaded_by_name:nm};
+    const ins = await docFetch(SB_URL+'/rest/v1/project_documents', {method:'POST', headers:{'Content-Type':'application/json','Prefer':'return=representation'}, body:JSON.stringify(row)});
+    if(!ins.ok){ await docFetch(SB_URL+'/storage/v1/object/project-docs/'+path, {method:'DELETE'}); throw new Error('Could not save the file record ('+ins.status+')'); }
+    const saved = (await ins.json())[0];
+    if(saved) DOCS.unshift(saved);
+    docsMsg[k] = '';
+  }catch(e){ docsMsg[k] = 'Upload failed: '+(e && e.message || e); }
+  applyFilters();
+}
+async function docDownload(id){
+  const d = DOCS.find(x=>String(x.id)===String(id)); if(!d) return;
+  try{
+    const res = await docFetch(SB_URL+'/storage/v1/object/authenticated/project-docs/'+d.storage_path);
+    if(!res.ok) throw new Error('status '+res.status);
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = d.file_name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }catch(e){ alert('Could not download this file ('+(e && e.message || e)+').'); }
+}
+async function docDelete(id){
+  const d = DOCS.find(x=>String(x.id)===String(id)); if(!d) return;
+  if(!confirm('Delete "'+d.file_name+'" permanently?\n\nThis cannot be undone.')) return;
+  try{
+    const r1 = await docFetch(SB_URL+'/rest/v1/project_documents?id=eq.'+d.id, {method:'DELETE', headers:{'Prefer':'return=representation'}});
+    if(!r1.ok) throw new Error('status '+r1.status);
+    const gone = await r1.json();
+    if(!gone.length) throw new Error('not allowed');
+    await docFetch(SB_URL+'/storage/v1/object/project-docs/'+d.storage_path, {method:'DELETE'});
+    DOCS = DOCS.filter(x=>x.id!==d.id);
+    applyFilters();
+  }catch(e){ alert('Could not delete this file ('+(e && e.message || e)+').'); }
+}
+function renderDocsView(){
+  const host = document.getElementById('documentsView');
+  const keepQ = document.activeElement && document.activeElement.id==='dvQ';
+  const alive = new Map(PROJECTS.filter(p=>p.docKey).map(p=>[p.docKey,p.name]));
+  // current version per (doc_key, kind) = newest; others are earlier versions
+  const seen = new Set();
+  const rows = DOCS.map(d=>{ const key = d.doc_key+'|'+d.kind; const cur = (d.kind==='other') ? true : !seen.has(key); seen.add(key); return {d, cur}; });
+  const q = docsFilter.q.trim().toLowerCase();
+  const view = rows.filter(r=>{
+    if(!docsFilter.all && !r.cur) return false;
+    if(docsFilter.kind && r.d.kind!==docsFilter.kind) return false;
+    const pname = alive.get(r.d.doc_key) || r.d.project_name;
+    if(q && !((pname||'').toLowerCase().includes(q) || (r.d.file_name||'').toLowerCase().includes(q) || (r.d.uploaded_by_name||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const total = DOCS.reduce((s,d)=>s+(+d.size||0),0);
+  host.innerHTML = `<div class="dv-top">
+      <input id="dvQ" type="search" placeholder="Search project, file or person" value="${escapeHtml(docsFilter.q)}" style="min-width:240px">
+      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option><option value="other"${docsFilter.kind==='other'?' selected':''}>Other files</option></select>
+      <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;"><input id="dvAll" type="checkbox"${docsFilter.all?' checked':''}> Include earlier versions</label>
+      <span class="dv-count">${view.length} file${view.length===1?'':'s'} shown · ${DOCS.length} stored · ${docSize(total)} used of about 1 GB</span>
+    </div>
+    <div style="overflow-x:auto"><table class="dv-t"><thead><tr><th>Project</th><th>Type</th><th>File</th><th>Size</th><th>Uploaded by</th><th>Date</th><th></th></tr></thead><tbody>${
+      view.length ? view.map(r=>{ const d=r.d, live=alive.get(d.doc_key), pname=live||d.project_name;
+        return `<tr><td dir="auto">${escapeHtml(pname)}${live?'':'<span class="dv-del">project deleted</span>'}</td><td><span class="dv-tag ${d.kind}">${DOC_KINDS[d.kind]||escapeHtml(d.kind)}</span>${r.cur?'':' <span class="dv-tag">earlier version</span>'}</td><td dir="auto">${escapeHtml(d.file_name)}</td><td>${docSize(d.size)}</td><td>${escapeHtml(d.uploaded_by_name||d.uploaded_by_email||'')}</td><td>${docDate(d.uploaded_at)}</td><td style="white-space:nowrap"><button type="button" class="doc-btn" data-docdl="${d.id}">Download</button>${docAdmin()?` <button type="button" class="doc-btn danger" data-docdel="${d.id}">Delete</button>`:''}</td></tr>`; }).join('') : '<tr><td colspan="7" class="cal-empty">No documents yet. Open a project on the Projects tab and upload its planning document or report there.</td></tr>'
+    }</tbody></table></div>`;
+  if(keepQ){ const el = document.getElementById('dvQ'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
+(function wireDocs(){
+  const inp = document.createElement('input'); inp.type='file'; inp.style.display='none'; inp.id='docFileInput'; document.body.appendChild(inp);
+  let pending = null;
+  inp.addEventListener('change', ()=>{ const f = inp.files && inp.files[0]; const p = pending; inp.value=''; pending=null; if(f && p) docUpload(p.name, p.kind, f); });
+  document.addEventListener('click', e=>{
+    const up = e.target.closest('[data-docup]');
+    if(up){ if(!docCanEdit()) return; pending = {name:up.dataset.pn, kind:up.dataset.docup}; inp.click(); return; }
+    const dl = e.target.closest('[data-docdl]'); if(dl){ docDownload(dl.dataset.docdl); return; }
+    const dd = e.target.closest('[data-docdel]'); if(dd){ if(docAdmin()) docDelete(dd.dataset.docdel); return; }
+  });
+  document.addEventListener('input', e=>{ if(e.target.id==='dvQ'){ docsFilter.q = e.target.value; renderDocsView(); } });
+  document.addEventListener('change', e=>{
+    if(e.target.id==='dvKind'){ docsFilter.kind = e.target.value; renderDocsView(); }
+    if(e.target.id==='dvAll'){ docsFilter.all = e.target.checked; renderDocsView(); }
+  });
+  document.querySelectorAll('.views button').forEach(b=>{ if(b.dataset.view==='documents') b.addEventListener('click', ()=>loadDocs()); });
+  (async function(){ try{ await window.__AUTH_READY; }catch(e){} loadDocs(); setInterval(()=>{ if(!document.hidden) loadDocs(); }, 60000); })();
 })();
 
 // pull the shared state (if any) right after first paint, then keep polling for live updates
