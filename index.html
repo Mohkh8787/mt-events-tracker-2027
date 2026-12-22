@@ -3402,7 +3402,7 @@ function pvDocsHtml(name){
     const msg = docsMsg[name+'|'+kind] ? `<div class="doc-msg">${escapeHtml(docsMsg[name+'|'+kind])}</div>` : '';
     return `<div class="doc-slot"><div class="doc-h"><span>${label}</span><button type="button" class="doc-btn primary doc-edit" data-docup="${kind}" data-pn="${en}">${cur?'Replace':'Upload'}</button></div>${cur ? docRowHtml(cur) : '<div class="doc-empty">Nothing uploaded yet.</div>'}${old.length ? `<details class="doc-old"><summary>${old.length} earlier version${old.length===1?'':'s'}</summary>${old.map(d=>docRowHtml(d)).join('')}</details>` : ''}${msg}</div>`;
   };
-  return `<div class="pv-docs">${slot('planning')}${slot('report')}</div>${pvPicsHtml(name)}`;
+  return `<div class="pv-docs">${slot('planning')}${slot('report')}</div>`;
 }
 
 function pvPicsHtml(name){
@@ -3614,7 +3614,7 @@ function renderDocsView(){
   const total = DOCS.reduce((s,d)=>s+(+d.size||0),0);
   host.innerHTML = `<div class="dv-top">
       <input id="dvQ" type="search" placeholder="Search project, file or person" value="${escapeHtml(docsFilter.q)}" style="min-width:240px">
-      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option><option value="photo"${docsFilter.kind==='photo'?' selected':''}>Pictures</option></select>
+      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option></select>
       <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;"><input id="dvAll" type="checkbox"${docsFilter.all?' checked':''}> Include earlier versions</label>
       <span class="dv-count">${view.length} file${view.length===1?'':'s'} shown · ${DOCS.length} stored · ${docSize(total)} used of about 1 GB</span>
     </div>
@@ -3670,7 +3670,6 @@ function renderDashboard(){
   const byDate = (a,b)=>(pvDate(a)||'9')<(pvDate(b)||'9')?-1:1;
   const past = open.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY).sort(byDate);
   const noLead = open.filter(n=>!pvMeta(n).lead).sort(byDate);
-  const noCost = open.filter(n=>{ const c=String(pvMeta(n).cost||'').trim(); return !c || pvIsTBC(c); }).sort(byDate);
   const noDate = open.filter(n=>!pvDate(n));
   const lateT = tasks.filter(late).sort((a,b)=>a.due<b.due?-1:1), noOwn = tasks.filter(d=>!closed(d) && d.owners.includes("Unassigned"));
   const att = [
@@ -3678,7 +3677,6 @@ function renderDashboard(){
     ['tasks',"Overdue tasks",lateT.map(d=>tBtn(d,daDate(d.due)))],
     ['lead',"Projects with no lead",noLead.map(n=>pBtn(n,daDate(pvDate(n))))],
     ['owner',"Tasks with no owner",noOwn.map(d=>tBtn(d))],
-    ['cost',"Projects with cost TBC or empty",noCost.map(n=>pBtn(n))],
     ['date',"Projects with no date",noDate.map(n=>pBtn(n))]
   ].filter(a=>a[2].length);
 
