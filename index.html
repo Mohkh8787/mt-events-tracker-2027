@@ -604,6 +604,35 @@
   .da-a select{flex:none;width:140px;height:30px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--gray-soft);color:var(--ink);}
   .da-ok{font-size:13px;color:var(--green);min-height:0;}
   .da-ok:not(:empty){margin:0 0 10px;}
+  .da-top{display:flex;justify-content:flex-end;margin-bottom:12px;}
+  .da-e{border-top:1px solid var(--line);padding:10px 0;}
+  .da-e .da-r{border:none;padding:0 0 6px;}
+  .da-bar{height:6px;border-radius:3px;background:var(--gray-soft);overflow:hidden;margin-bottom:8px;}
+  .da-bar u{display:block;height:6px;border-radius:3px;background:var(--green);}
+  .da-ck{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--sub);}
+  .da-ck b{font-weight:500;margin-inline-end:4px;color:var(--red);}
+  .da-ck .y b{color:var(--green);}
+  .da-r small{display:block;color:var(--sub);font-size:12.5px;padding:0 6px;}
+  .da-tag{font-size:12px;padding:3px 9px;border-radius:7px;background:var(--amber-soft);color:var(--amber) !important;}
+  .da-tag.bad{background:var(--red-soft);color:var(--red) !important;}
+  .da-r .doc-btn{border:1px solid var(--line);padding:5px 10px;font-size:12.5px;white-space:nowrap;}
+  #daPrint{display:none;}
+  @media print{
+    @page{size:A4;margin:16mm;}
+    html.sum-print,html.sum-print body{background:#fff !important;}
+    html.sum-print body > *:not(#daPrint){display:none !important;}
+    html.sum-print #daPrint{display:block;color:#222;font-size:12px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #daPrint h1{font-size:20px;margin:0;color:#222;}
+    #daPrint h2{font-size:14px;margin:16px 0 6px;color:#222;}
+    #daPrint .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
+    #daPrint .k div{background:#f1f2f4;border-radius:6px;padding:9px 12px;color:#555;}
+    #daPrint .k b{display:block;font-size:19px;font-weight:500;color:#222;}
+    #daPrint table{font-size:12px;color:#222;}
+    #daPrint th{color:#666;text-align:start;padding:5px 8px 5px 0;border-bottom:1px solid #bbb;cursor:auto;}
+    #daPrint td{padding:5px 8px 5px 0;border-bottom:1px solid #e3e3e3;}
+    #daPrint ul{margin:0;padding-inline-start:18px;}
+    #daPrint p{margin:0;color:#666;}
+  }
   .da-lg{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--sub);margin-bottom:12px;}
   .da-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;}
   .da-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;}
@@ -1956,6 +1985,7 @@ function pvAllNames(){
 }
 // documents state lives up here so the first render (before the documents code below runs) can see it
 var DOCS = [];
+var docsReady = false;   // false until the file list has loaded once
 var docsMsg = {};
 var DOC_KINDS = {planning:'Planning document', report:'Report', other:'Other files', photo:'Picture'};
 var thumbUrls = new Map();
@@ -3379,12 +3409,13 @@ async function loadDocs(){
     if(!res.ok) return false;
     const next = await res.json();
     const sig = x=>x.map(d=>d.id).join(',');
-    const changed = sig(next) !== sig(DOCS);
-    DOCS = next;
+    const changed = sig(next) !== sig(DOCS) || !docsReady;
+    DOCS = next; docsReady = true;
     if(!changed) return true;
     const ae = document.activeElement;
     if(ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && ae.id!=='dvQ') return true;
     if(state.view==='documents') renderDocsView();
+    else if(state.view==='dashboard') renderDashboard();
     else if(state.view==='projects' || state.view==='completed') renderProjectsView(getFiltered());
     return true;
   }catch(e){ return false; }
@@ -3708,14 +3739,56 @@ function renderDashboard(){
   const next = live.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)>=TODAY).sort(byDate).slice(0,5);
   const wk = addDays(TODAY,6), away = PRESENCE.filter(e=>e.a<=wk && e.b>=TODAY).sort((a,b)=>a.a<b.a?-1:1);
 
+  // event readiness: lead, confirmed date, planning document, tasks
+  const daysTo = iso=>Math.round((Date.parse(iso)-Date.parse(TODAY))/864e5);
+  const inDays = n=>n===0?"today":n===1?"tomorrow":n+" days left";
+  const hasDoc = (n,k)=>docsFor(n).some(d=>d.kind===k);
+  const comingUp = open.filter(n=>{ const k=pvDate(n); return ISO_RE.test(k) && k>=TODAY && k<=addDays(TODAY,90); }).sort(byDate);
+  const checks = n=>{
+    const m = pvMeta(n), ts = tasks.filter(d=>d.project===n && (done(d) || !closed(d))), dn = ts.filter(done).length;
+    return [[m.lead?"Lead: "+m.lead:"Lead", !!m.lead], ["Date confirmed", ISO_RE.test(m.date||'') && m.status!=="Date TBC"],
+      ["Planning document", hasDoc(n,'planning')], [ts.length?`Tasks: ${dn} of ${ts.length} done`:"No tasks yet", ts.length>0 && dn===ts.length]];
+  };
+  const ready = comingUp.map(n=>{ const c=checks(n); return {n, c, ok:c.filter(x=>x[1]).length}; });
+  const readyHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : ready.map(r=>`<div class="da-e"><div class="da-r">${pBtn(r.n,daDate(pvDate(r.n))+", "+inDays(daysTo(pvDate(r.n))))}<span>${r.ok} of ${r.c.length} ready</span></div><div class="da-bar"><u style="width:${r.ok/r.c.length*100}%"></u></div><div class="da-ck">${r.c.map(x=>`<span class="${x[1]?'y':'n'}"><b aria-label="${x[1]?'Done':'Missing'}">${x[1]?'✓':'✕'}</b><bdi>${escapeHtml(x[0])}</bdi></span>`).join("")}</div></div>`).join("") || '<p class="da-n">No events in the next 90 days.</p>';
+
+  // finished events (Organized / Participation) with no report in the archive
+  const noReport = docsReady ? live.filter(n=>type(n)!=='n' && ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY && !hasDoc(n,'report')).sort((a,b)=>-byDate(a,b)) : [];
+  const upMsg = n=>docsMsg[n+'|report'] ? `<small>${escapeHtml(docsMsg[n+'|report'])}</small>` : '';
+  const repHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : noReport.map(n=>`<div class="da-r"><span>${pBtn(n)}<small>Ended ${daDate(pvDate(n))}</small>${upMsg(n)}</span><button type="button" class="doc-btn doc-edit" data-docup="report" data-pn="${escapeHtml(n)}">Upload report</button></div>`).join("") || '<p class="da-n">Every finished event has its report.</p>';
+
+  // clashes: events 5 days apart or less, and a lead who is off or sick on the event date
+  const ahead = open.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)>=TODAY && type(n)!=='n').sort(byDate), clash = [];
+  ahead.forEach((n,i)=>{
+    const dt = pvDate(n), lead = pvMeta(n).lead;
+    ahead.slice(i+1).forEach(o=>{ const g=daysTo(pvDate(o))-daysTo(dt); if(g<=5) clash.push({names:[n,o], note:(g===0?"Both on "+daDate(dt):daDate(dt)+" and "+daDate(pvDate(o)))+(lead && lead===pvMeta(o).lead?", same lead: "+lead:""), tag:g===0?"Same day":g+(g===1?" day apart":" days apart")}); });
+    if(lead) PRESENCE.filter(e=>e.p===lead && (e.t==='off' || e.t==='sick') && e.a<=dt && e.b>=dt).forEach(e=>clash.push({names:[n], bad:true, note:lead+", the lead, is "+(e.t==='sick'?"on sick leave":"off")+" "+(e.a===e.b?"on "+daDate(e.a):daDate(e.a)+" to "+daDate(e.b))+". Event on "+daDate(dt), tag:"Lead away"}));
+  });
+  const clashHtml = clash.map(c=>`<div class="da-r"><span>${c.names.map(n=>pBtn(n)).join(" and ")}<small>${escapeHtml(c.note)}</small></span><span class="da-tag${c.bad?' bad':''}">${c.tag}</span></div>`).join("") || '<p class="da-n">No clashes found.</p>';
+
+  // the one-page summary that "Save summary as PDF" prints
+  const b = n=>`<bdi>${escapeHtml(n)}</bdi>`;
+  const need = [past.length&&`${past.length} past their date and still open: ${past.slice(0,4).map(b).join(", ")}${past.length>4?" and more":""}`, noLead.length&&`${noLead.length} with no lead: ${noLead.slice(0,4).map(b).join(", ")}${noLead.length>4?" and more":""}`, lateT.length&&`${lateT.length} overdue task${lateT.length===1?"":"s"}`, noReport.length&&`${noReport.length} finished with no report: ${noReport.slice(0,4).map(b).join(", ")}${noReport.length>4?" and more":""}`].filter(Boolean);
+  let pr = document.getElementById('daPrint');
+  if(!pr){ pr = document.createElement('div'); pr.id = 'daPrint'; document.body.appendChild(pr); }
+  pr.innerHTML = `<h1>${escapeHtml(document.getElementById('platformTitle').textContent)}</h1><p>Summary, ${daDate(TODAY)} ${TODAY.slice(0,4)}</p>
+    <div class="k">${kpi.map(k=>`<div><b>${k[1]}</b>${k[0]}</div>`).join("")}</div>
+    <h2>Next events</h2><table><thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Lead</th><th>Ready</th></tr></thead><tbody>${ahead.slice(0,8).map(n=>`<tr><td>${b(n)}</td><td>${daDate(pvDate(n))} ${pvDate(n).slice(0,4)}${pvMeta(n).status==="Date TBC"?" (TBC)":""}</td><td>${escapeHtml(pvMeta(n).type)}</td><td>${escapeHtml(pvMeta(n).lead||"None")}</td><td>${checks(n).filter(x=>x[1]).length} of 4</td></tr>`).join("") || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
+    ${need.length?`<h2>Needs a decision</h2><ul>${need.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
+    ${clash.length?`<h2>Clashes</h2><ul>${clash.slice(0,5).map(c=>`<li>${c.names.map(b).join(" and ")}: ${escapeHtml(c.tag.toLowerCase())}. ${escapeHtml(c.note)}</li>`).join("")}</ul>`:""}
+    <h2>By type</h2><p>${cnt('o')} organized, ${cnt('p')} participation${cnt('n')?", "+cnt('n')+" with no type":""}</p>`;
+
   host.innerHTML = `
+    <div class="da-top"><button type="button" class="toolBtn" id="daPdf">Save summary as PDF</button></div>
     <div class="da-k">${kpi.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>
     <div class="da-g">
       <section class="da-c"><h2>Needs attention</h2><div class="da-ok" id="daOk" aria-live="polite">${escapeHtml(daMsg)}</div>${att.length?att.map(a=>`<details data-da="${a[0]}"${daOpen.has(a[0])?" open":""}><summary><b>${a[2].length}</b> ${a[1]}</summary><div class="da-l">${a[2].join("")}</div></details>`).join(""):'<p class="da-n">Nothing needs attention right now.</p>'}</section>
+      <section class="da-c"><h2>Event readiness</h2>${readyHtml}</section>
       <section class="da-c"><h2>Events by month</h2>
         <div class="da-lg"><span><i style="background:${DA_COL.o}"></i>Organized ${cnt('o')}</span><span><i style="background:${DA_COL.p}"></i>Participation ${cnt('p')}</span>${cnt('n')?`<span><i style="background:${DA_COL.n}"></i>No type ${cnt('n')}</span>`:""}</div>
         <div class="da-m" role="img" aria-label="Events by month: ${mText}">${months.map(x=>`<div>${x.l.length||""}${x.l.sort().map(t=>`<u style="height:${seg}px;background:${DA_COL[t]}"></u>`).join("")}<em>${PR_MONTHS[x.m].slice(0,3)}</em></div>`).join("")}</div>
         ${notes?`<p class="da-n">Not in the chart: ${notes}.</p>`:""}</section>
+      <section class="da-c"><h2>Missing reports</h2>${repHtml}<h2 style="margin-top:20px">Clash warnings</h2>${clashHtml}</section>
       <section class="da-c"><h2>Tasks by owner</h2>
         <div class="da-lg"><span><i style="background:${DA_COL.done}"></i>Completed</span><span><i style="background:${DA_COL.n}"></i>Open</span><span><i style="background:${DA_COL.late}"></i>Overdue</span></div>
         ${rows.map(([n,r])=>`<div class="da-o"><span><bdi>${escapeHtml(n)}</bdi></span><p>${bar(r.d,DA_COL.done)}${bar(r.o,DA_COL.n)}${bar(r.l,DA_COL.late)}</p><small>${r.d} done, ${r.o+r.l} open${r.l?` (${r.l} overdue)`:""}</small></div>`).join("")||'<p class="da-n">No tasks yet.</p>'}</section>
@@ -3725,7 +3798,15 @@ function renderDashboard(){
 }
 (function(){
   const host = document.getElementById('dashboardView');
+  function printSummary(){
+    const root = document.documentElement, title = document.title;
+    root.classList.add('sum-print'); document.title = 'Events summary ' + TODAY;   // becomes the PDF's file name
+    const end = ()=>{ root.classList.remove('sum-print'); document.title = title; window.removeEventListener('afterprint', end); };
+    window.addEventListener('afterprint', end);
+    window.print();
+  }
   host.addEventListener('click', e=>{
+    if(e.target.closest('#daPdf')){ printSummary(); return; }
     const p = e.target.closest('[data-dap]'), t = e.target.closest('[data-dat]');
     if(p) jumpToProject(p.dataset.dap);
     else if(t){ const d = DATA.find(x=>String(x.id)===t.dataset.dat); if(d) jumpToTask(d.id); }
