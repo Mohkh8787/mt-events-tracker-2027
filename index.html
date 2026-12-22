@@ -385,6 +385,22 @@
   .dv-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--gray-soft);color:var(--sub);}
   .dv-tag.planning{background:var(--blue-soft);color:var(--blue);} .dv-tag.report{background:var(--green-soft);color:var(--green);}
   .dv-del{font-size:11px;color:var(--amber);margin-left:6px;}
+  .pv-pics{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--panel);margin:0 0 10px;}
+  .pv-pics .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:6px;}
+  .pic-t{position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--gray-soft);cursor:pointer;font-family:inherit;color:var(--sub);font-size:11px;}
+  .pic-t:hover{border-color:var(--accent);}
+  .pic-t img{width:100%;height:100%;object-fit:cover;display:block;}
+  .pic-t span{display:block;padding:6px;word-break:break-all;}
+  #docLb{position:fixed;inset:0;z-index:99999;background:rgba(10,12,16,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;}
+  #docLb[hidden]{display:none;}
+  #docLb .lb-img{max-width:92vw;max-height:76vh;object-fit:contain;border-radius:6px;background:#111;min-height:120px;min-width:120px;}
+  #docLb .lb-cap{color:#e5e7eb;font-size:13px;margin:10px 0 8px;text-align:center;max-width:92vw;}
+  #docLb .lb-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+  #docLb .lb-bar button{border:1px solid #4b5563;background:#1f2937;color:#f3f4f6;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;}
+  #docLb .lb-bar button:hover{border-color:#93c5fd;}
+  #docLb .lb-bar button.danger:hover{border-color:#fca5a5;color:#fecaca;}
+  #docLb .lb-x{position:absolute;top:10px;right:14px;font-size:26px;line-height:1;background:none;border:0;color:#e5e7eb;cursor:pointer;}
+
   @media (max-width:760px){ .pv-docs{grid-template-columns:1fr;} }
 
   .pv-card.collapsed .caret{transform:rotate(-90deg);}
@@ -1839,7 +1855,12 @@ function pvAllNames(){
 // documents state lives up here so the first render (before the documents code below runs) can see it
 var DOCS = [];
 var docsMsg = {};
-var DOC_KINDS = {planning:'Planning document', report:'Report', other:'Other files'};
+var DOC_KINDS = {planning:'Planning document', report:'Report', other:'Other files', photo:'Picture'};
+var thumbUrls = new Map();
+var thumbQ = [];
+var thumbBusy = 0;
+var fullCache = new Map();
+var lb = {list:[], i:0};
 var DOC_MAX = 50*1024*1024;
 var docsFilter = {q:'', kind:'', all:false};
 function pvNames(){
@@ -3246,7 +3267,7 @@ async function docFetch(url, opts, retried){
 }
 async function loadDocs(){
   try{
-    const res = await docFetch(SB_URL+'/rest/v1/project_documents?select=*&order=uploaded_at.desc&limit=2000');
+    const res = await docFetch(SB_URL+'/rest/v1/project_documents?select=*&order=uploaded_at.desc&limit=5000');
     if(!res.ok) return false;
     const next = await res.json();
     const sig = x=>x.map(d=>d.id).join(',');
@@ -3278,8 +3299,150 @@ function pvDocsHtml(name){
     const msg = docsMsg[name+'|'+kind] ? `<div class="doc-msg">${escapeHtml(docsMsg[name+'|'+kind])}</div>` : '';
     return `<div class="doc-slot"><div class="doc-h"><span>${label}</span><button type="button" class="doc-btn primary doc-edit" data-docup="${kind}" data-pn="${en}">${cur?'Replace':'Upload'}</button></div>${cur ? docRowHtml(cur) : '<div class="doc-empty">Nothing uploaded yet.</div>'}${old.length ? `<details class="doc-old"><summary>${old.length} earlier version${old.length===1?'':'s'}</summary>${old.map(d=>docRowHtml(d)).join('')}</details>` : ''}${msg}</div>`;
   };
-  return `<div class="pv-docs">${slot('planning')}${slot('report')}</div>`;
+  return `<div class="pv-docs">${slot('planning')}${slot('report')}</div>${pvPicsHtml(name)}`;
 }
+
+function pvPicsHtml(name){
+  const mine = docsFor(name).filter(d=>d.kind==='photo');
+  const en = escapeHtml(name);
+  const msg = docsMsg[name+'|photo'] ? `<div class="doc-msg">${escapeHtml(docsMsg[name+'|photo'])}</div>` : '';
+  const tiles = mine.map(d=>{
+    const t = d.thumb_path;
+    const src = t ? (thumbUrls.get(t) || '') : '';
+    const inner = t ? `<img alt="${escapeHtml(d.file_name)}" ${src?`src="${src}"`:`data-thumb="${escapeHtml(t)}"`}>` : `<span dir="auto">${escapeHtml(d.file_name)}</span>`;
+    return `<button type="button" class="pic-t" data-pic="${d.id}" title="${escapeHtml(d.file_name)}">${inner}</button>`;
+  }).join('');
+  setTimeout(docHydrate, 30);
+  return `<div class="pv-pics"><div class="doc-h"><span>Pictures${mine.length?' ('+mine.length+')':''}</span><button type="button" class="doc-btn primary doc-edit" data-photoup="1" data-pn="${en}">Upload pictures</button></div>${mine.length ? `<div class="pic-grid">${tiles}</div>` : '<div class="doc-empty">No pictures yet.</div>'}${msg}</div>`;
+}
+function docHydrate(){
+  document.querySelectorAll('img[data-thumb]').forEach(img=>{
+    const p = img.dataset.thumb;
+    if(thumbUrls.has(p)){ img.src = thumbUrls.get(p); img.removeAttribute('data-thumb'); return; }
+    if(img.offsetParent === null || img.dataset.q) return;
+    img.dataset.q = '1'; thumbQ.push(img);
+  });
+  docPump();
+}
+function docPump(){
+  while(thumbBusy < 4 && thumbQ.length){
+    const img = thumbQ.shift(); thumbBusy++;
+    (async()=>{
+      try{
+        const p = img.dataset.thumb;
+        const r = await docFetch(SB_URL+'/storage/v1/object/authenticated/project-docs/'+p);
+        if(r.ok){ const u = URL.createObjectURL(await r.blob()); thumbUrls.set(p,u); if(img.isConnected){ img.src = u; img.removeAttribute('data-thumb'); } }
+      }catch(e){}
+      thumbBusy--; docPump();
+    })();
+  }
+}
+async function docImg(file){
+  let bmp = null;
+  try{ bmp = await createImageBitmap(file, {imageOrientation:'from-image'}); }catch(e){ try{ bmp = await createImageBitmap(file); }catch(e2){} }
+  if(!bmp) return {full:file, thumb:null, name:file.name};
+  const enc = (maxSide, q)=>new Promise(res=>{
+    const s = Math.min(1, maxSide/Math.max(bmp.width,bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(bmp.width*s)); c.height = Math.max(1,Math.round(bmp.height*s));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
+    c.toBlob(b=>res(b),'image/jpeg',q);
+  });
+  const isJpg = /jpe?g/i.test(file.type);
+  let full = file, name = file.name;
+  if(Math.max(bmp.width,bmp.height) > 2400 || file.size > 1.5*1024*1024 || !isJpg){
+    const b = await enc(2400, 0.86);
+    if(b && (!isJpg || b.size < file.size)){ full = b; name = file.name.replace(/\.[^.]+$/,'') + '.jpg'; }
+  }
+  const thumb = await enc(360, 0.8);
+  try{ bmp.close(); }catch(e){}
+  return {full, thumb, name};
+}
+async function docUploadPhotos(name, files){
+  const k = name+'|photo';
+  const list = Array.prototype.slice.call(files||[]).filter(f=>/^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name));
+  if(!list.length){ docsMsg[k] = 'Choose image files (JPG, PNG, HEIC).'; applyFilters(); return; }
+  const m = pvEnsureMeta(name);
+  if(!m.docKey){ m.docKey = docNewKey(); persistProjects(); }
+  const who = ((document.getElementById('acctWho')||{}).textContent || '').split(' \u00b7 ')[0] || '';
+  let okN = 0, bad = [];
+  for(let i=0;i<list.length;i++){
+    const f = list[i];
+    docsMsg[k] = 'Uploading picture '+(i+1)+' of '+list.length+'…'; applyFilters();
+    try{
+      const im = await docImg(f);
+      if(im.full.size > DOC_MAX) throw new Error('over 50 MB');
+      const id = docNewKey();
+      const ext = (im.name.match(/\.[A-Za-z0-9]{1,8}$/)||['.jpg'])[0].toLowerCase();
+      const path = m.docKey+'/'+id+ext, tpath = im.thumb ? m.docKey+'/'+id+'_t.jpg' : null;
+      const up = await docFetch(SB_URL+'/storage/v1/object/project-docs/'+path, {method:'POST', headers:{'Content-Type': im.full.type || 'application/octet-stream','x-upsert':'false'}, body:im.full});
+      if(!up.ok) throw new Error('upload '+up.status);
+      if(tpath){ const ut = await docFetch(SB_URL+'/storage/v1/object/project-docs/'+tpath, {method:'POST', headers:{'Content-Type':'image/jpeg','x-upsert':'false'}, body:im.thumb}); if(!ut.ok) throw new Error('thumbnail '+ut.status); }
+      const row = {doc_key:m.docKey, project_name:name, kind:'photo', file_name:im.name, storage_path:path, thumb_path:tpath, size:im.full.size, mime:im.full.type||null, uploaded_by_name:who};
+      const ins = await docFetch(SB_URL+'/rest/v1/project_documents', {method:'POST', headers:{'Content-Type':'application/json','Prefer':'return=representation'}, body:JSON.stringify(row)});
+      if(!ins.ok){ await docFetch(SB_URL+'/storage/v1/object/project-docs/'+path, {method:'DELETE'}); if(tpath) await docFetch(SB_URL+'/storage/v1/object/project-docs/'+tpath, {method:'DELETE'}); throw new Error('record '+ins.status); }
+      const saved = (await ins.json())[0]; if(saved) DOCS.unshift(saved);
+      okN++;
+    }catch(e){ bad.push(f.name+' ('+(e && e.message || e)+')'); }
+  }
+  docsMsg[k] = bad.length ? ('Could not upload: '+bad.join(', ')) : '';
+  applyFilters();
+}
+function docLbEl(){
+  let el = document.getElementById('docLb');
+  if(el) return el;
+  el = document.createElement('div'); el.id = 'docLb'; el.hidden = true;
+  el.innerHTML = '<button type="button" class="lb-x" data-lb="close" aria-label="Close">&times;</button><img class="lb-img" alt=""><div class="lb-cap"></div><div class="lb-bar"><button type="button" data-lb="prev">&#8249; Previous</button><button type="button" data-lb="next">Next &#8250;</button><button type="button" data-lb="dl">Download</button><button type="button" class="danger" data-lb="del" hidden>Delete</button></div>';
+  document.body.appendChild(el);
+  el.addEventListener('click', e=>{
+    const b = e.target.closest('[data-lb]');
+    if(!b){ if(e.target===el) docLbClose(); return; }
+    const a = b.dataset.lb;
+    if(a==='close') docLbClose();
+    else if(a==='prev') docLbGo(-1);
+    else if(a==='next') docLbGo(1);
+    else if(a==='dl'){ const d = lb.list[lb.i]; if(d) docDownload(d.id); }
+    else if(a==='del'){ const d = lb.list[lb.i]; if(d) docLbDelete(d); }
+  });
+  return el;
+}
+function docLbOpen(id){
+  const d = DOCS.find(x=>String(x.id)===String(id)); if(!d) return;
+  lb.list = DOCS.filter(x=>x.kind==='photo' && x.doc_key===d.doc_key);
+  lb.i = Math.max(0, lb.list.findIndex(x=>x.id===d.id));
+  docLbEl().hidden = false; docLbShow();
+}
+function docLbClose(){ const el = document.getElementById('docLb'); if(el) el.hidden = true; }
+function docLbGo(n){ if(!lb.list.length) return; lb.i = (lb.i + n + lb.list.length) % lb.list.length; docLbShow(); }
+async function docLbShow(){
+  const el = docLbEl(), d = lb.list[lb.i]; if(!d){ docLbClose(); return; }
+  const img = el.querySelector('.lb-img');
+  el.querySelector('.lb-cap').textContent = d.file_name+'  \u00b7  '+(d.uploaded_by_name||'')+'  \u00b7  '+docDate(d.uploaded_at)+'  \u00b7  '+(lb.i+1)+' / '+lb.list.length;
+  el.querySelector('[data-lb="del"]').hidden = !docAdmin();
+  el.querySelectorAll('[data-lb="prev"],[data-lb="next"]').forEach(b=>{ b.hidden = lb.list.length < 2; });
+  const want = d.id; img.removeAttribute('src'); img.dataset.want = want;
+  try{
+    let u = fullCache.get(d.storage_path);
+    if(!u){
+      const r = await docFetch(SB_URL+'/storage/v1/object/authenticated/project-docs/'+d.storage_path);
+      if(!r.ok) throw new Error('status '+r.status);
+      u = URL.createObjectURL(await r.blob());
+      fullCache.set(d.storage_path, u);
+      if(fullCache.size > 8){ const k = fullCache.keys().next().value; URL.revokeObjectURL(fullCache.get(k)); fullCache.delete(k); }
+    }
+    if(img.dataset.want === want) img.src = u;
+  }catch(e){ el.querySelector('.lb-cap').textContent += '  \u00b7  could not load the picture'; }
+}
+async function docLbDelete(d){
+  await docDelete(d.id);
+  if(DOCS.some(x=>x.id===d.id)) return;
+  lb.list = lb.list.filter(x=>x.id!==d.id);
+  if(!lb.list.length){ docLbClose(); return; }
+  lb.i = Math.min(lb.i, lb.list.length-1); docLbShow();
+}
+document.addEventListener('keydown', e=>{
+  const el = document.getElementById('docLb'); if(!el || el.hidden) return;
+  if(e.key==='Escape') docLbClose(); else if(e.key==='ArrowLeft') docLbGo(-1); else if(e.key==='ArrowRight') docLbGo(1);
+});
 async function docUpload(name, kind, file){
   const k = name+'|'+kind;
   docsMsg[k] = '';
@@ -3325,6 +3488,7 @@ async function docDelete(id){
     const gone = await r1.json();
     if(!gone.length) throw new Error('not allowed');
     await docFetch(SB_URL+'/storage/v1/object/project-docs/'+d.storage_path, {method:'DELETE'});
+    if(d.thumb_path) await docFetch(SB_URL+'/storage/v1/object/project-docs/'+d.thumb_path, {method:'DELETE'});
     DOCS = DOCS.filter(x=>x.id!==d.id);
     applyFilters();
   }catch(e){ alert('Could not delete this file ('+(e && e.message || e)+').'); }
@@ -3335,7 +3499,7 @@ function renderDocsView(){
   const alive = new Map(PROJECTS.filter(p=>p.docKey).map(p=>[p.docKey,p.name]));
   // current version per (doc_key, kind) = newest; others are earlier versions
   const seen = new Set();
-  const rows = DOCS.map(d=>{ const key = d.doc_key+'|'+d.kind; const cur = (d.kind==='other') ? true : !seen.has(key); seen.add(key); return {d, cur}; });
+  const rows = DOCS.map(d=>{ const key = d.doc_key+'|'+d.kind; const cur = (d.kind==='planning' || d.kind==='report') ? !seen.has(key) : true; seen.add(key); return {d, cur}; });
   const q = docsFilter.q.trim().toLowerCase();
   const view = rows.filter(r=>{
     if(!docsFilter.all && !r.cur) return false;
@@ -3347,7 +3511,7 @@ function renderDocsView(){
   const total = DOCS.reduce((s,d)=>s+(+d.size||0),0);
   host.innerHTML = `<div class="dv-top">
       <input id="dvQ" type="search" placeholder="Search project, file or person" value="${escapeHtml(docsFilter.q)}" style="min-width:240px">
-      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option></select>
+      <select id="dvKind"><option value="">All types</option><option value="planning"${docsFilter.kind==='planning'?' selected':''}>Planning document</option><option value="report"${docsFilter.kind==='report'?' selected':''}>Report</option><option value="photo"${docsFilter.kind==='photo'?' selected':''}>Pictures</option></select>
       <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;"><input id="dvAll" type="checkbox"${docsFilter.all?' checked':''}> Include earlier versions</label>
       <span class="dv-count">${view.length} file${view.length===1?'':'s'} shown · ${DOCS.length} stored · ${docSize(total)} used of about 1 GB</span>
     </div>
@@ -3361,7 +3525,14 @@ function renderDocsView(){
   const inp = document.createElement('input'); inp.type='file'; inp.style.display='none'; inp.id='docFileInput'; document.body.appendChild(inp);
   let pending = null;
   inp.addEventListener('change', ()=>{ const f = inp.files && inp.files[0]; const p = pending; inp.value=''; pending=null; if(f && p) docUpload(p.name, p.kind, f); });
+  const pinp = document.createElement('input'); pinp.type='file'; pinp.multiple = true; pinp.accept='image/*,.heic,.heif'; pinp.style.display='none'; pinp.id='photoFileInput'; document.body.appendChild(pinp);
+  let ppending = null;
+  pinp.addEventListener('change', ()=>{ const fs = pinp.files ? Array.prototype.slice.call(pinp.files) : []; const p = ppending; pinp.value=''; ppending=null; if(fs.length && p) docUploadPhotos(p, fs); });
   document.addEventListener('click', e=>{
+    const pu = e.target.closest('[data-photoup]');
+    if(pu){ if(!docCanEdit()) return; ppending = pu.dataset.pn; pinp.click(); return; }
+    const pt = e.target.closest('[data-pic]'); if(pt){ docLbOpen(pt.dataset.pic); return; }
+    if(e.target.closest('.pv-head')) setTimeout(docHydrate, 80);
     const up = e.target.closest('[data-docup]');
     if(up){ if(!docCanEdit()) return; pending = {name:up.dataset.pn, kind:up.dataset.docup}; inp.click(); return; }
     const dl = e.target.closest('[data-docdl]'); if(dl){ docDownload(dl.dataset.docdl); return; }
