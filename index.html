@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-<script>try{var __t=localStorage.getItem('mt_theme'); if(__t==='light'||__t==='dark') document.documentElement.setAttribute('data-theme',__t);}catch(e){}</script>
+<script>try{var __t=localStorage.getItem('mt_theme'); if(__t==='light'||__t==='dark') document.documentElement.setAttribute('data-theme',__t); if(__t==='green') document.documentElement.setAttribute('data-tone','green');}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MT Events Tracking Platform</title>
@@ -519,6 +519,99 @@
   .tm-add{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;align-items:center;}
   .tm-add input{flex:1;min-width:120px;}
   .tm-err{color:#dc2626;font-size:12px;margin-top:8px;min-height:14px;}
+  /* ===== SMOOTH LOOK (both themes) ===== */
+  html[data-theme="dark"]{
+    --bg:#1c1c1b; --panel:#262625; --card:#262625; --ink:#ecebe8; --sub:#a5a39d; --line:rgba(255,255,255,.1);
+    --accent:#7fb2ea; --accent-soft:rgba(127,178,234,.14);
+    --green:#6cc3a0; --green-soft:rgba(108,195,160,.15);
+    --blue:#7fb2ea; --blue-soft:rgba(127,178,234,.15);
+    --gray:#b5b3ad; --gray-soft:#31312f;
+    --red:#ea8a85; --red-soft:rgba(234,138,133,.15);
+    --amber:#dfb163; --amber-soft:rgba(223,177,99,.15);
+    --purple:#ada3ea; --purple-soft:rgba(173,163,234,.15);
+    --teal:#6fc4bb; --teal-soft:rgba(111,196,187,.15);
+    --dark:#cfcdc7; --dark-soft:#383836;
+    --well:#262625; --on-accent:#10202f;
+  }
+  html[data-theme="light"]{--well:#dcdfe3; --on-accent:#fff;}
+  /* Green = the dark theme's shapes with the original green colors */
+  html[data-theme="dark"][data-tone="green"]{
+    --bg:#0e1513; --panel:#16201d; --card:#16201d; --ink:#e8f0ed; --sub:#8fa39c; --line:rgba(190,235,218,.11);
+    --accent:#32d2a0; --accent-soft:rgba(50,210,160,.14); --green:#32d2a0; --green-soft:rgba(50,210,160,.16);
+    --blue:#7aa2ff; --blue-soft:rgba(122,162,255,.16); --gray:#aab8b2; --gray-soft:#1e2a26;
+    --red:#f87171; --red-soft:rgba(248,113,113,.16); --amber:#fbbf24; --amber-soft:rgba(251,191,36,.16);
+    --purple:#a78bfa; --purple-soft:rgba(167,139,250,.16); --teal:#2dd4bf; --teal-soft:rgba(45,212,191,.16);
+    --dark:#c4d3cd; --dark-soft:#2a3a35; --well:#16201d; --on-accent:#06231b;
+  }
+  body, button, input, select, textarea, table, th, td{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif !important;}
+  body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;line-height:1.45;}
+  .wrap{padding-top:28px;}
+  h1,h2,h3,th,.editable-title input,.stat .num,.stat .lbl,.toolBtn,.pr-month,.pr-stat b,.pr-dett,.cal-title,.cal-b,.cal-d.t,.doc-h,.badge,.up-tag,.up-due,.up-proj,.up-task,.wl-name,.wl-done-txt,.wl-num b,.wl-over-txt,.due.overdue,.due.soon,.task-cell,.proj,.kproj,.ktask,.hideBtn,.insertBtn,.controls .views button,.stat-pop .stat-item,.theme-row,.theme-seg button,.pv-acts button,.pv-head input.pv-name{font-weight:500 !important;}
+  thead th,.stat .lbl,.stat-pop .stat-pop-title,.ac-field span,.doc-h,table.dv-t th,.kcard .kproj{text-transform:none !important;letter-spacing:0 !important;}
+  thead th,table.dv-t th{font-size:12.5px;border-bottom-width:1px;}
+  .stat,html[data-theme="light"] .stat{background:var(--well);border:none;border-radius:10px;box-shadow:none;display:flex;flex-direction:column-reverse;justify-content:flex-end;overflow:hidden;padding:12px 14px;}
+  .stat:hover{box-shadow:none;}
+  .stat{min-height:74px;}
+  .stat .lbl{font-size:12.5px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pv-head input.pv-chk{width:15px;height:15px;flex:none;}
+  html[data-theme="dark"] .owner-chip{filter:brightness(.84) saturate(.8);}
+  .stat .num{font-size:24px;}
+  .panel,.modal-box,.pv-card,.cal-mo,.pr-det{border-radius:12px !important;}
+  html[data-theme="light"] .pv-card,html[data-theme="light"] .kcard,html[data-theme="light"] .cal-mo{box-shadow:none;}
+  .badge,.owner-chip,.up-tag,.dv-tag{border-radius:7px;}
+  .panel .pv-card{background:transparent;}
+  .controls .views{background:var(--gray-soft);border-radius:10px;}
+  .controls .views button{border-radius:8px;}
+  html[data-theme] .controls .views button.active{background:var(--card);color:var(--ink);box-shadow:none;}
+  html[data-theme="dark"] .controls .views button.active{background:#454542;}
+  html[data-theme="dark"][data-tone="green"] .controls .views button.active{background:var(--accent);color:var(--on-accent);}
+  html[data-theme] .toolBtn.primary,html[data-theme] .sp-add-btn,html[data-theme] .doc-btn.primary,html[data-theme] .cal-b,html[data-theme] .theme-seg button.on{background:var(--accent) !important;border-color:var(--accent);color:var(--on-accent);}
+  html[data-theme] .toolBtn.primary:hover,html[data-theme] .sp-add-btn:hover{background:var(--accent) !important;filter:brightness(1.08);}
+  html[data-theme] .pv-card,html[data-theme] .pv-head input.pv-name{background:transparent !important;}
+  html[data-theme="dark"] .wl-track .wl-fill,html[data-theme="dark"] .pv-bar{background:#454542;}
+  html[data-theme="dark"] .wl-seg-done,html[data-theme="dark"] .pv-bar span:first-child{background:#4fae8a !important;}
+  html[data-theme="dark"] .wl-seg-over,html[data-theme="dark"] .pv-bar span:nth-child(2){background:#dc7a75 !important;}
+  html[data-tone="green"] .wl-track .wl-fill,html[data-theme="dark"][data-tone="green"] .pv-bar{background:#2a3a35;}
+  html[data-theme="dark"][data-tone="green"] .pv-bar span:first-child,html[data-theme="dark"][data-tone="green"] .wl-seg-done{background:#32d2a0 !important;}
+  html[data-theme="dark"][data-tone="green"] .pv-bar span:nth-child(2),html[data-theme="dark"][data-tone="green"] .wl-seg-over{background:#f87171 !important;}
+  html[data-theme="dark"] .select-pop,html[data-theme="dark"] .stat-pop,html[data-theme="dark"] .modal-box,html[data-theme="dark"] .menu-pop{box-shadow:0 8px 28px rgba(0,0,0,.35);}
+  tbody tr:hover,.pv-head:hover,.proj-head:hover{background:var(--gray-soft);}
+  button,select,input,.stat,.pv-card,.upcoming-item{transition:background-color .15s,border-color .15s,color .15s,filter .15s;}
+  button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+
+  /* ===== DASHBOARD ===== */
+  body.dash-on #statsRow,body.dash-on #upcomingPanel,body.dash-on #workloadPanel{display:none !important;}
+  body.dash-on .controls > input,body.dash-on .controls > select,body.dash-on .controls > .clearBtn{display:none !important;}
+  body.dash-on .controls .views{margin-inline-start:0;}
+  .controls .views{flex-wrap:wrap;}
+  .da-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px;}
+  .da-k div{background:var(--well);border-radius:10px;padding:14px 16px;}
+  .da-k span{display:block;font-size:13px;color:var(--sub);margin-bottom:2px;}
+  .da-k b{font-size:26px;font-weight:500;}
+  .da-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;margin-bottom:12px;}
+  .da-c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;min-width:0;}
+  .da-c h2{font-size:16px;margin:0 0 10px;}
+  .da-c details{border-top:1px solid var(--line);padding:9px 0;font-size:14px;}
+  .da-c summary{cursor:pointer;}
+  .da-c summary b{display:inline-block;min-width:26px;font-weight:500;color:var(--red);}
+  .da-l{margin:6px 0 0 16px;}
+  .da-l button,.da-r button{border:none;background:none;color:var(--ink);font-size:13px;padding:4px 6px;border-radius:6px;cursor:pointer;text-align:start;max-width:100%;overflow-wrap:anywhere;}
+  .da-l button{display:block;color:var(--sub);}
+  .da-l button:hover,.da-r button:hover{background:var(--gray-soft);color:var(--ink);}
+  .da-lg{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--sub);margin-bottom:12px;}
+  .da-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;}
+  .da-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;}
+  .da-m div{text-align:center;font-size:12px;color:var(--sub);}
+  .da-m u{display:block;width:70%;max-width:26px;margin:2px auto 0;border-radius:3px;}
+  .da-m em{display:block;font-style:normal;margin-top:6px;border-top:1px solid var(--line);padding-top:5px;font-size:11.5px;}
+  .da-o{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13px;margin:10px 0;}
+  .da-o p{margin:0;display:flex;gap:2px;height:14px;}
+  .da-o u{display:block;height:14px;border-radius:3px;}
+  .da-o small{font-size:12.5px;color:var(--sub);}
+  .da-r{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0;font-size:13px;}
+  .da-r > span:last-child{color:var(--sub);white-space:nowrap;}
+  .da-n{font-size:12.5px;color:var(--sub);margin:10px 0 0;}
 </style>
 </head>
 <body>
@@ -566,7 +659,7 @@
           <hr>
           <button class="toolBtn" id="exportCsvBtn" type="button">Export CSV</button>
           <button class="toolBtn" id="exportJsonBtn" type="button">Export JSON</button>
-        </div><button class="stat-item" type="button" id="pvColsItemBtn">Project columns <span class="stat-arrow">&#9656;</span></button><div id="pvColsBox" hidden><label><input type="checkbox" data-pvc="planned"> Planned</label><label><input type="checkbox" data-pvc="received"> Date received</label><label><input type="checkbox" data-pvc="location"> Location</label><label><input type="checkbox" data-pvc="venue"> Venue</label><label><input type="checkbox" data-pvc="cost"> Cost</label></div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div><div class="acct-row" id="acctRow" hidden><span id="acctWho"></span><button class="stat-item" type="button" id="signOutBtn">Sign out</button></div></div>
+        </div><button class="stat-item" type="button" id="pvColsItemBtn">Project columns <span class="stat-arrow">&#9656;</span></button><div id="pvColsBox" hidden><label><input type="checkbox" data-pvc="planned"> Planned</label><label><input type="checkbox" data-pvc="received"> Date received</label><label><input type="checkbox" data-pvc="location"> Location</label><label><input type="checkbox" data-pvc="venue"> Venue</label><label><input type="checkbox" data-pvc="cost"> Cost</label></div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="green">Green</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div><div class="acct-row" id="acctRow" hidden><span id="acctWho"></span><button class="stat-item" type="button" id="signOutBtn">Sign out</button></div></div>
       </div>
     </div>
   </header>
@@ -581,6 +674,7 @@
       <select id="fStatus" hidden style="display:none"><option value="">All Statuses</option></select>
       <button class="clearBtn" id="clearFilters">Clear filters</button>
       <div class="views">
+        <button data-view="dashboard">Dashboard</button>
         <button data-view="projects" class="active">Projects</button>
         <button data-view="completed">Completed</button>
         <button data-view="calendar">Calendar</button>
@@ -626,6 +720,7 @@
 
   <div class="panel" id="presenceView" style="display:none;"></div>
   <div class="panel" id="documentsView" style="display:none;"></div>
+  <div id="dashboardView" style="display:none;"></div>
 
   <div class="panel" id="projectsView" style="display:none;"></div>
 
@@ -951,7 +1046,7 @@ function renderStats(){
     el.draggable = true;
     const size = STAT_LAYOUT.sizes[c.key];
     if(size){ el.style.width = size.w+'px'; el.style.height = size.h+'px'; }
-    el.innerHTML = `<button class="stat-x" type="button" title="Remove this stat">&times;</button><div class="num" style="color:${c.color}">${c.num}</div><div class="lbl">${c.label}</div>`;
+    el.innerHTML = `<button class="stat-x" type="button" title="Remove this stat">&times;</button><div class="num" style="color:${['__overdue','Stuck'].includes(c.key)?'var(--red)':['Completed','__doneprojects'].includes(c.key)?'var(--green)':'var(--ink)'}">${c.num}</div><div class="lbl">${c.label.charAt(0)+c.label.slice(1).toLowerCase()}</div>`;
     el.querySelector('.stat-x').addEventListener('click', e=>{
       e.stopPropagation();
       STAT_LAYOUT.hidden.push(c.key); persistStatLayout(); renderStats();
@@ -1002,6 +1097,7 @@ function renderStats(){
     new ResizeObserver(()=>{
       const w = el.offsetWidth;
       const h = el.offsetHeight;
+      if(!w || !h) return;   // hidden (Dashboard is open): keep the saved size
       const prev = STAT_LAYOUT.sizes[c.key];
       if(prev && prev.w===w && prev.h===h) return;
       STAT_LAYOUT.sizes[c.key] = {w, h};
@@ -1687,7 +1783,7 @@ document.getElementById('workloadBody').addEventListener('click', e=>{
 
 // ---------- CALENDAR VIEW — yearly overview + month detail, built from the same (filtered) tasks ----------
 const CAL_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-const CAL_COL = {org:"#bfdbfe", par:"#e5e7eb"};   // light blue = organized, light grey = participation
+const CAL_COL = {org:"#bfdbfe", par:"#e58a55"};   // light blue = organized, orange = participation (same orange as the Dashboard)
 let calYear = null, calMonth = null, calLast = [], calOpen = {};
 function calPad(n){ return String(n).padStart(2,'0'); }
 // background for a day (or chip) from the event types on it
@@ -2196,6 +2292,8 @@ function applyFilters(){
   document.getElementById('calendarView').style.display = state.view==='calendar' ? '' : 'none';
   document.getElementById('presenceView').style.display = state.view==='presence' ? '' : 'none';
   document.getElementById('documentsView').style.display = state.view==='documents' ? '' : 'none';
+  document.getElementById('dashboardView').style.display = state.view==='dashboard' ? '' : 'none';
+  document.body.classList.toggle('dash-on', state.view==='dashboard');
   document.getElementById('projectsView').style.display = (state.view==='projects' || state.view==='completed') ? '' : 'none';
 
   if(state.view==='table') renderTable(list);
@@ -2203,6 +2301,7 @@ function applyFilters(){
   else if(state.view==='calendar') renderCalendar(list);
   else if(state.view==='presence') renderPresence();
   else if(state.view==='documents') renderDocsView();
+  else if(state.view==='dashboard') renderDashboard();
   else if(state.view==='projects' || state.view==='completed') renderProjectsView(list);
   else renderKanban(list);
 
@@ -2268,11 +2367,13 @@ document.getElementById('kanbanItemBtn').addEventListener('click', ()=>{
 
 // ---------- THEME (per device) ----------
 (function(){
-  function cur(){ return document.documentElement.getAttribute('data-theme')==='light' ? 'light' : 'dark'; }
+  function cur(){ const r=document.documentElement; return r.getAttribute('data-theme')==='light' ? 'light' : r.getAttribute('data-tone')==='green' ? 'green' : 'dark'; }
   function mark(){ document.querySelectorAll('#themeRow [data-th]').forEach(b=>b.classList.toggle('on', b.dataset.th===cur())); }
   document.querySelectorAll('#themeRow [data-th]').forEach(b=>b.addEventListener('click', e=>{
     e.stopPropagation();
-    document.documentElement.setAttribute('data-theme', b.dataset.th);
+    const r = document.documentElement, g = b.dataset.th==='green';
+    r.setAttribute('data-theme', g ? 'dark' : b.dataset.th);   // Green is the dark theme with its own colors
+    if(g) r.setAttribute('data-tone','green'); else r.removeAttribute('data-tone');
     try{ localStorage.setItem('mt_theme', b.dataset.th); }catch(_){}
     mark();
   }));
@@ -3547,6 +3648,82 @@ function renderDocsView(){
   });
   document.querySelectorAll('.views button').forEach(b=>{ if(b.dataset.view==='documents') b.addEventListener('click', ()=>loadDocs()); });
   (async function(){ try{ await window.__AUTH_READY; }catch(e){} loadDocs(); setInterval(()=>{ if(!document.hidden) loadDocs(); }, 60000); })();
+})();
+
+// ---------- DASHBOARD (reads the same data as the other tabs, nothing to fill in) ----------
+const DA_COL = {o:"#5b9ee6", p:"#e58a55", n:"#8b8983", done:"#4fae8a", late:"#dc7a75"};
+const daOpen = new Set(['late']);
+function daDate(iso){ return ISO_RE.test(iso||'') ? (+iso.slice(8))+" "+PR_MONTHS[+iso.slice(5,7)-1].slice(0,3) : ''; }
+function renderDashboard(){
+  const host = document.getElementById('dashboardView');
+  const names = pvAllNames().filter(n=>!pvMeta(n).hidden), nameSet = new Set(names);
+  const live = names.filter(n=>!pvIsCanceled(n)), open = live.filter(n=>!pvIsDone(n));
+  const tasks = DATA.filter(d=>!d.hidden && (!d.project || nameSet.has(d.project)));
+  const done = d=>d.statuses.includes("Completed"), closed = d=>done(d) || d.statuses.includes("Canceled");
+  const late = d=>!closed(d) && ISO_RE.test(d.due||'') && d.due < TODAY;
+  const counted = tasks.filter(d=>done(d) || !closed(d));
+  const soon = live.filter(n=>{ const k=pvDate(n); return ISO_RE.test(k) && k>=TODAY && k<=addDays(TODAY,30); });
+  const kpi = [["Projects",names.length],["Tasks completed",counted.filter(done).length+" of "+counted.length],["Overdue tasks",tasks.filter(late).length],["Events in next 30 days",soon.length]];
+
+  const pBtn = (n,x)=>`<button type="button" data-dap="${escapeHtml(n)}"><bdi>${escapeHtml(n)}</bdi>${x?" · "+x:""}</button>`;
+  const tBtn = (d,x)=>`<button type="button" data-dat="${d.id}"><bdi>${escapeHtml(d.task||"Untitled task")}</bdi> · <bdi>${escapeHtml(d.project||"")}</bdi>${x?" · "+x:""}</button>`;
+  const byDate = (a,b)=>(pvDate(a)||'9')<(pvDate(b)||'9')?-1:1;
+  const past = open.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY).sort(byDate);
+  const noLead = open.filter(n=>!pvMeta(n).lead).sort(byDate);
+  const noCost = open.filter(n=>{ const c=String(pvMeta(n).cost||'').trim(); return !c || pvIsTBC(c); }).sort(byDate);
+  const noDate = open.filter(n=>!pvDate(n));
+  const lateT = tasks.filter(late).sort((a,b)=>a.due<b.due?-1:1), noOwn = tasks.filter(d=>!closed(d) && d.owners.includes("Unassigned"));
+  const att = [
+    ['late',"Projects past their date, still open",past.map(n=>pBtn(n,daDate(pvDate(n))))],
+    ['tasks',"Overdue tasks",lateT.map(d=>tBtn(d,daDate(d.due)))],
+    ['lead',"Projects with no lead",noLead.map(n=>pBtn(n,daDate(pvDate(n))))],
+    ['owner',"Tasks with no owner",noOwn.map(d=>tBtn(d))],
+    ['cost',"Projects with cost TBC or empty",noCost.map(n=>pBtn(n))],
+    ['date',"Projects with no date",noDate.map(n=>pBtn(n))]
+  ].filter(a=>a[2].length);
+
+  const type = n=>{ const t=pvMeta(n).type; return t==='Organized'?'o':t==='Participation'?'p':'n'; };
+  const y0 = +TODAY.slice(0,4), m0 = +TODAY.slice(5,7)-1, months = [];
+  for(let i=0;i<12;i++) months.push({k:(y0+Math.floor((m0+i)/12))+"-"+String((m0+i)%12+1).padStart(2,"0"), m:(m0+i)%12, l:[]});
+  let undated = 0, outside = 0;
+  live.forEach(n=>{ const d=pvDate(n); if(!ISO_RE.test(d)){ undated++; return; } const mo=months.find(x=>x.k===d.slice(0,7)); if(mo) mo.l.push(type(n)); else outside++; });
+  const top = Math.max(1,...months.map(x=>x.l.length)), seg = Math.max(4,Math.min(26,Math.floor(140/top)));
+  const cnt = t=>live.filter(n=>type(n)===t).length;
+  const mText = months.map(x=>PR_MONTHS[x.m]+" "+x.l.length).join(", ");
+  const notes = [undated?undated+" with no date":"", outside?outside+" outside these 12 months":""].filter(Boolean).join(", ");
+
+  const own = {};
+  counted.forEach(d=>d.owners.forEach(o=>{ const r=own[o]=own[o]||{d:0,o:0,l:0}; if(done(d)) r.d++; else if(late(d)) r.l++; else r.o++; }));
+  const rows = Object.entries(own).sort((a,b)=>(a[0]==="Unassigned")-(b[0]==="Unassigned") || (b[1].o+b[1].l)-(a[1].o+a[1].l) || a[0].localeCompare(b[0]));
+  const maxO = Math.max(1,...rows.map(r=>r[1].d+r[1].o+r[1].l));
+  const bar = (v,c)=>v?`<u style="width:${(v/maxO*96).toFixed(1)}%;background:${c}"></u>`:"";
+
+  const next = live.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)>=TODAY).sort(byDate).slice(0,5);
+  const wk = addDays(TODAY,6), away = PRESENCE.filter(e=>e.a<=wk && e.b>=TODAY).sort((a,b)=>a.a<b.a?-1:1);
+
+  host.innerHTML = `
+    <div class="da-k">${kpi.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>
+    <div class="da-g">
+      <section class="da-c"><h2>Needs attention</h2>${att.length?att.map(a=>`<details data-da="${a[0]}"${daOpen.has(a[0])?" open":""}><summary><b>${a[2].length}</b> ${a[1]}</summary><div class="da-l">${a[2].join("")}</div></details>`).join(""):'<p class="da-n">Nothing needs attention right now.</p>'}</section>
+      <section class="da-c"><h2>Events by month</h2>
+        <div class="da-lg"><span><i style="background:${DA_COL.o}"></i>Organized ${cnt('o')}</span><span><i style="background:${DA_COL.p}"></i>Participation ${cnt('p')}</span>${cnt('n')?`<span><i style="background:${DA_COL.n}"></i>No type ${cnt('n')}</span>`:""}</div>
+        <div class="da-m" role="img" aria-label="Events by month: ${mText}">${months.map(x=>`<div>${x.l.length||""}${x.l.sort().map(t=>`<u style="height:${seg}px;background:${DA_COL[t]}"></u>`).join("")}<em>${PR_MONTHS[x.m].slice(0,3)}</em></div>`).join("")}</div>
+        ${notes?`<p class="da-n">Not in the chart: ${notes}.</p>`:""}</section>
+      <section class="da-c"><h2>Tasks by owner</h2>
+        <div class="da-lg"><span><i style="background:${DA_COL.done}"></i>Completed</span><span><i style="background:${DA_COL.n}"></i>Open</span><span><i style="background:${DA_COL.late}"></i>Overdue</span></div>
+        ${rows.map(([n,r])=>`<div class="da-o"><span><bdi>${escapeHtml(n)}</bdi></span><p>${bar(r.d,DA_COL.done)}${bar(r.o,DA_COL.n)}${bar(r.l,DA_COL.late)}</p><small>${r.d} done, ${r.o+r.l} open${r.l?` (${r.l} overdue)`:""}</small></div>`).join("")||'<p class="da-n">No tasks yet.</p>'}</section>
+      <section class="da-c"><h2>Next events</h2>${next.map(n=>`<div class="da-r">${pBtn(n)}<span>${daDate(pvDate(n))}</span></div>`).join("")||'<p class="da-n">No upcoming events with a date.</p>'}
+        <h2 style="margin-top:20px">Away in the next 7 days</h2>${away.map(e=>`<div class="da-r"><span><bdi>${escapeHtml(e.p)}</bdi></span><span>${PR_TYPES[e.t]||escapeHtml(e.t)} · ${daDate(e.a)}${e.b!==e.a?" to "+daDate(e.b):""}</span></div>`).join("")||'<p class="da-n">No Presence entries for the next 7 days.</p>'}</section>
+    </div>`;
+}
+(function(){
+  const host = document.getElementById('dashboardView');
+  host.addEventListener('click', e=>{
+    const p = e.target.closest('[data-dap]'), t = e.target.closest('[data-dat]');
+    if(p) jumpToProject(p.dataset.dap);
+    else if(t){ const d = DATA.find(x=>String(x.id)===t.dataset.dat); if(d) jumpToTask(d.id); }
+  });
+  host.addEventListener('toggle', e=>{ const k=e.target.dataset && e.target.dataset.da; if(!k) return; if(e.target.open) daOpen.add(k); else daOpen.delete(k); }, true);
 })();
 
 // pull the shared state (if any) right after first paint, then keep polling for live updates
