@@ -599,6 +599,11 @@
   .da-l button,.da-r button{border:none;background:none;color:var(--ink);font-size:13px;padding:4px 6px;border-radius:6px;cursor:pointer;text-align:start;max-width:100%;overflow-wrap:anywhere;}
   .da-l button{display:block;color:var(--sub);}
   .da-l button:hover,.da-r button:hover{background:var(--gray-soft);color:var(--ink);}
+  .da-a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0;}
+  .da-a button{flex:1;min-width:0;}
+  .da-a select{flex:none;width:140px;height:30px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--gray-soft);color:var(--ink);}
+  .da-ok{font-size:13px;color:var(--green);min-height:0;}
+  .da-ok:not(:empty){margin:0 0 10px;}
   .da-lg{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--sub);margin-bottom:12px;}
   .da-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;}
   .da-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;}
@@ -3051,7 +3056,7 @@ async function syncPoll(initial){
   if(document.querySelector('td.editing')) return false;
   if(document.getElementById('activeModal')) return false;
   const ae = document.activeElement;
-  if(ae && ae.closest && ae.closest('#projectsView, #presenceView') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
+  if(ae && ae.closest && ae.closest('#projectsView, #presenceView, #dashboardView') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return false;
   try{
     const res = await fetch(`${SB_URL}/rest/v1/tracker_state?select=key,value,updated_at&key=in.(${SYNC_KEYS.join(',')})`, {headers: SB_HEADERS});
     if(res.status === 401 && window.__AUTH_REFRESH){ await window.__AUTH_REFRESH(); return false; }
@@ -3653,6 +3658,7 @@ function renderDocsView(){
 // ---------- DASHBOARD (reads the same data as the other tabs, nothing to fill in) ----------
 const DA_COL = {o:"#5b9ee6", p:"#e58a55", n:"#8b8983", done:"#4fae8a", late:"#dc7a75"};
 const daOpen = new Set(['late']);
+let daMsg = '', daMsgT = null;
 function daDate(iso){ return ISO_RE.test(iso||'') ? (+iso.slice(8))+" "+PR_MONTHS[+iso.slice(5,7)-1].slice(0,3) : ''; }
 function renderDashboard(){
   const host = document.getElementById('dashboardView');
@@ -3667,6 +3673,9 @@ function renderDashboard(){
 
   const pBtn = (n,x)=>`<button type="button" data-dap="${escapeHtml(n)}"><bdi>${escapeHtml(n)}</bdi>${x?" · "+x:""}</button>`;
   const tBtn = (d,x)=>`<button type="button" data-dat="${d.id}"><bdi>${escapeHtml(d.task||"Untitled task")}</bdi> · <bdi>${escapeHtml(d.project||"")}</bdi>${x?" · "+x:""}</button>`;
+  // pick a lead / owner right here (people who can only view don't get the dropdown)
+  const people = [...new Set([...(LISTS.Owner||[]), ...DATA.flatMap(d=>d.owners)])].filter(o=>o && o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
+  const pick = (btn,attr,id,label)=>window.__AUTH_CAN_EDIT ? `<div class="da-a">${btn}<select ${attr}="${escapeHtml(id)}" aria-label="${label}"><option value="">${label}</option>${people.map(o=>`<option>${escapeHtml(o)}</option>`).join("")}</select></div>` : btn;
   const byDate = (a,b)=>(pvDate(a)||'9')<(pvDate(b)||'9')?-1:1;
   const past = open.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY).sort(byDate);
   const noLead = open.filter(n=>!pvMeta(n).lead).sort(byDate);
@@ -3675,8 +3684,8 @@ function renderDashboard(){
   const att = [
     ['late',"Projects past their date, still open",past.map(n=>pBtn(n,daDate(pvDate(n))))],
     ['tasks',"Overdue tasks",lateT.map(d=>tBtn(d,daDate(d.due)))],
-    ['lead',"Projects with no lead",noLead.map(n=>pBtn(n,daDate(pvDate(n))))],
-    ['owner',"Tasks with no owner",noOwn.map(d=>tBtn(d))],
+    ['lead',"Projects with no lead",noLead.map(n=>pick(pBtn(n,daDate(pvDate(n))),'data-dalead',n,'Choose lead'))],
+    ['owner',"Tasks with no owner",noOwn.map(d=>pick(tBtn(d),'data-daown',d.id,'Choose owner'))],
     ['date',"Projects with no date",noDate.map(n=>pBtn(n))]
   ].filter(a=>a[2].length);
 
@@ -3702,7 +3711,7 @@ function renderDashboard(){
   host.innerHTML = `
     <div class="da-k">${kpi.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>
     <div class="da-g">
-      <section class="da-c"><h2>Needs attention</h2>${att.length?att.map(a=>`<details data-da="${a[0]}"${daOpen.has(a[0])?" open":""}><summary><b>${a[2].length}</b> ${a[1]}</summary><div class="da-l">${a[2].join("")}</div></details>`).join(""):'<p class="da-n">Nothing needs attention right now.</p>'}</section>
+      <section class="da-c"><h2>Needs attention</h2><div class="da-ok" id="daOk" aria-live="polite">${escapeHtml(daMsg)}</div>${att.length?att.map(a=>`<details data-da="${a[0]}"${daOpen.has(a[0])?" open":""}><summary><b>${a[2].length}</b> ${a[1]}</summary><div class="da-l">${a[2].join("")}</div></details>`).join(""):'<p class="da-n">Nothing needs attention right now.</p>'}</section>
       <section class="da-c"><h2>Events by month</h2>
         <div class="da-lg"><span><i style="background:${DA_COL.o}"></i>Organized ${cnt('o')}</span><span><i style="background:${DA_COL.p}"></i>Participation ${cnt('p')}</span>${cnt('n')?`<span><i style="background:${DA_COL.n}"></i>No type ${cnt('n')}</span>`:""}</div>
         <div class="da-m" role="img" aria-label="Events by month: ${mText}">${months.map(x=>`<div>${x.l.length||""}${x.l.sort().map(t=>`<u style="height:${seg}px;background:${DA_COL[t]}"></u>`).join("")}<em>${PR_MONTHS[x.m].slice(0,3)}</em></div>`).join("")}</div>
@@ -3720,6 +3729,20 @@ function renderDashboard(){
     const p = e.target.closest('[data-dap]'), t = e.target.closest('[data-dat]');
     if(p) jumpToProject(p.dataset.dap);
     else if(t){ const d = DATA.find(x=>String(x.id)===t.dataset.dat); if(d) jumpToTask(d.id); }
+  });
+  host.addEventListener('change', e=>{
+    const s = e.target.dataset || {}, v = e.target.value;
+    if(!v || !window.__AUTH_CAN_EDIT) return;
+    if(s.dalead !== undefined){
+      pvEnsureMeta(s.dalead).lead = v; persistProjects();
+      daMsg = `Saved: ${v} is now the lead of ${s.dalead}.`;
+    } else if(s.daown !== undefined){
+      const d = DATA.find(x=>String(x.id)===s.daown); if(!d) return;
+      d.owner = v; deriveRow(d); persist();
+      daMsg = `Saved: ${v} now owns ${d.task || 'the task'}.`;
+    } else return;
+    clearTimeout(daMsgT); daMsgT = setTimeout(()=>{ daMsg=''; const el=document.getElementById('daOk'); if(el) el.textContent=''; }, 8000);
+    applyFilters();
   });
   host.addEventListener('toggle', e=>{ const k=e.target.dataset && e.target.dataset.da; if(!k) return; if(e.target.open) daOpen.add(k); else daOpen.delete(k); }, true);
 })();
