@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-<script>try{var __t=localStorage.getItem('mt_theme'); if(__t==='light'||__t==='dark') document.documentElement.setAttribute('data-theme',__t); if(__t==='green') document.documentElement.setAttribute('data-tone','green');}catch(e){}</script>
+<script>try{var __t=localStorage.getItem('mt_theme'); if(__t==='light'||__t==='dark') document.documentElement.setAttribute('data-theme',__t); if(__t==='green') document.documentElement.setAttribute('data-tone','green'); if(localStorage.getItem('mt_lang')==='ar'){ document.documentElement.dir='rtl'; document.documentElement.lang='ar'; }}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MT Events Tracking Platform</title>
@@ -646,6 +646,25 @@
   .da-r{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0;font-size:13px;}
   .da-r > span:last-child{color:var(--sub);white-space:nowrap;}
   .da-n{font-size:12.5px;color:var(--sub);margin:10px 0 0;}
+  /* ===== ARABIC (right to left) ===== */
+  html[dir="rtl"] .stat-pop{right:auto;left:0;}
+  html[dir="rtl"] .menu-pop{left:auto;right:0;}
+  html[dir="rtl"] .stat .stat-x{right:auto;left:5px;}
+  html[dir="rtl"] .col-resizer{right:auto;left:0;}
+  html[dir="rtl"] .pv-rs{right:auto;left:-7px;}
+  html[dir="rtl"] .cal-b{right:auto;left:-4px;}
+  html[dir="rtl"] .dv-top .dv-count{margin-left:0;margin-right:auto;}
+  html[dir="rtl"] table.dv-t th{text-align:right;}
+  html[dir="rtl"] .pv-bulk{margin-left:0;margin-right:8px;}
+  html[dir="rtl"] .dv-del{margin-left:0;margin-right:6px;}
+  html[dir="rtl"] thead th{padding:10px 10px 10px 16px;}
+  html[dir="rtl"] .pv-card.collapsed .caret,html[dir="rtl"] #upcomingPanel.collapsed .caret,html[dir="rtl"] #workloadPanel.collapsed .caret{transform:rotate(90deg);}
+  html[dir="rtl"] #prPrev,html[dir="rtl"] #prNext,html[dir="rtl"] #calendarView [data-act="prev"],html[dir="rtl"] #calendarView [data-act="next"],html[dir="rtl"] .undo-btn{transform:scaleX(-1);}
+  html[dir="rtl"] .da-l{margin:6px 16px 0 0;}
+  html[dir="rtl"] .stat .lbl,html[dir="rtl"] thead th,html[dir="rtl"] .da-ck,html[dir="rtl"] .da-r small,html[dir="rtl"] .da-lg,html[dir="rtl"] .da-n{font-size:13.5px;}
+  html[dir="rtl"] .badge,html[dir="rtl"] .pv-colhead,html[dir="rtl"] .pv-cap,html[dir="rtl"] .up-due,html[dir="rtl"] .da-tag,html[dir="rtl"] .da-m em{font-size:12.5px;}
+  html[dir="rtl"] .due{direction:ltr;unicode-bidi:isolate;display:inline-block;}
+  html[dir="rtl"] .doc-meta,html[dir="rtl"] .dv-t td:nth-child(4),html[dir="rtl"] .dv-t td:nth-child(6){unicode-bidi:plaintext;}
 </style>
 </head>
 <body>
@@ -693,7 +712,7 @@
           <hr>
           <button class="toolBtn" id="exportCsvBtn" type="button">Export CSV</button>
           <button class="toolBtn" id="exportJsonBtn" type="button">Export JSON</button>
-        </div><button class="stat-item" type="button" id="pvColsItemBtn">Project columns <span class="stat-arrow">&#9656;</span></button><div id="pvColsBox" hidden><label><input type="checkbox" data-pvc="planned"> Planned</label><label><input type="checkbox" data-pvc="received"> Date received</label><label><input type="checkbox" data-pvc="location"> Location</label><label><input type="checkbox" data-pvc="venue"> Venue</label><label><input type="checkbox" data-pvc="cost"> Cost</label></div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="green">Green</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div><div class="acct-row" id="acctRow" hidden><span id="acctWho"></span><button class="stat-item" type="button" id="signOutBtn">Sign out</button></div></div>
+        </div><button class="stat-item" type="button" id="pvColsItemBtn">Project columns <span class="stat-arrow">&#9656;</span></button><div id="pvColsBox" hidden><label><input type="checkbox" data-pvc="planned"> Planned</label><label><input type="checkbox" data-pvc="received"> Date received</label><label><input type="checkbox" data-pvc="location"> Location</label><label><input type="checkbox" data-pvc="venue"> Venue</label><label><input type="checkbox" data-pvc="cost"> Cost</label></div><div class="theme-row" id="langRow"><span>Language</span><div class="theme-seg"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="ar" lang="ar">العربية</button></div></div><div class="theme-row" id="themeRow"><span>Theme</span><div class="theme-seg"><button type="button" data-th="dark">Dark</button><button type="button" data-th="light">Light</button><button type="button" data-th="green">Green</button></div></div><button class="stat-item" type="button" id="workloadItemBtn">Workload by owner <span class="stat-arrow" id="wlTick"></span></button><button class="stat-item" type="button" id="kanbanItemBtn">Kanban <span class="stat-arrow" id="kbTick"></span></button><div id="statBox"></div><div class="acct-row" id="acctRow" hidden><span id="acctWho"></span><button class="stat-item" type="button" id="signOutBtn">Sign out</button></div></div>
       </div>
     </div>
   </header>
@@ -917,7 +936,7 @@ function startColumnResize(e){
   const colEl = document.querySelector(`#colGroup col[data-key="${CSS.escape(key)}"]`);
   handle.classList.add('resizing');
   function onMove(ev){
-    const newWidth = Math.max(60, startWidth + (ev.clientX - startX));
+    const newWidth = Math.max(60, startWidth + (ev.clientX - startX)*(document.documentElement.dir==='rtl'?-1:1));
     COL_WIDTHS[key] = newWidth;
     if(colEl) colEl.style.width = newWidth+'px';
   }
@@ -2028,7 +2047,7 @@ document.getElementById('projectsView').addEventListener('mousedown', e=>{
   const startX = e.clientX, start = rs ? PV_W[key] : getColWidth(key), min = rs ? (key==='project'?120:key==='type'?150:90) : 60;
   handle.classList.add('resizing');
   function move(ev){
-    const w = Math.max(min, Math.round(start + ev.clientX - startX));
+    const w = Math.max(min, Math.round(start + (ev.clientX - startX)*(document.documentElement.dir==='rtl'?-1:1)));
     if(rs){
       PV_W[key] = w;
       host.style.setProperty('--pv-cols', pvGridCols());
@@ -2947,7 +2966,7 @@ const AUTH = (function(){
     function lock(){
       document.querySelectorAll(SCOPES).forEach(sc=>{
         sc.querySelectorAll('input, select, textarea').forEach(el=>{ if(!el.matches(KEEP)){ el.disabled = true; } });
-        sc.querySelectorAll('button').forEach(b=>{ if(BTN.test((b.textContent || '').trim())) b.hidden = true; });
+        sc.querySelectorAll('button').forEach(b=>{ if(BTN.test((window.__EN ? window.__EN(b) : b.textContent || '').trim())) b.hidden = true; });
       });
       document.querySelectorAll('#statsRow .stat-x, #statsRow button').forEach(b=>{ if((b.textContent || '').trim() === '\u00d7') b.hidden = true; });
     }
@@ -3857,6 +3876,155 @@ async function ensureDateTBC(){
   if(gotRemote) fullRerender();
   ensureDateTBC();
   setInterval(()=>syncPoll(false), 4000);
+})();
+</script>
+<script>
+// ---------- LANGUAGE (per device, like the theme) ----------
+// Arabic only changes what is SHOWN. Saved data, and everything people typed, is never translated or changed.
+(function(){
+  const KEY = 'mt_lang', html = document.documentElement;
+  let ar = false;
+  try{ ar = localStorage.getItem(KEY) === 'ar'; }catch(e){}
+  const D = {
+    "Dashboard":"لوحة المتابعة","Projects":"المشاريع","Completed":"مكتمل","Calendar":"التقويم","Presence":"الحضور","Documents":"المستندات","Kanban":"لوحة كانبان",
+    "Actions":"الإجراءات","Project columns":"أعمدة المشاريع","Theme":"المظهر","Language":"اللغة","Dark":"داكن","Light":"فاتح","Green":"أخضر","Stats":"الإحصاءات","Reset":"إعادة الضبط","Reset to default":"استعادة الوضع الافتراضي","Sign out":"تسجيل الخروج","Workload by owner":"توزيع العمل حسب المسؤول",
+    "+ Add Task":"+ إضافة مهمة","+ Add Column":"+ إضافة عمود","Columns":"الأعمدة","Show Hidden Rows":"إظهار المخفي","Hide Again":"إخفاء مجددًا","Manage Lists":"إدارة القوائم","Manage Owners":"إدارة المسؤولين","Manage team":"إدارة الفريق","Owner Colors":"ألوان المسؤولين","Export CSV":"تصدير CSV","Export JSON":"تصدير JSON",
+    "Total tasks":"إجمالي المهام","Total projects":"إجمالي المشاريع","In progress":"قيد التنفيذ","Not started":"لم يبدأ","Stuck / blocked":"متعثر","For approval":"بانتظار الاعتماد","Completed tasks":"المهام المكتملة","Locations":"المواقع","Venues":"مقار الفعاليات","Planned":"مخطط","Not planned":"غير مخطط","Total cost":"إجمالي التكلفة","Organized":"تنظيم","Participation":"مشاركة","Completed projects":"المشاريع المكتملة","Overdue":"متأخر","Approved":"معتمد","Follow up":"متابعة","Canceled":"ملغى","Due in 7 days":"مستحق خلال 7 أيام","No owner":"بلا مسؤول",
+    "Total Tasks":"إجمالي المهام","Total Projects":"إجمالي المشاريع","In Progress":"قيد التنفيذ","Not Started":"لم يبدأ","Stuck / Blocked":"متعثر","For Approval":"بانتظار الاعتماد","Completed Tasks":"المهام المكتملة","Not Planned":"غير مخطط","Total Cost":"إجمالي التكلفة","Completed Projects":"المشاريع المكتملة","Follow Up":"متابعة","No Owner":"بلا مسؤول",
+    "WIP":"قيد التنفيذ","Stuck":"متعثر","Blocked":"متوقف","Date TBC":"التاريخ غير مؤكد","Unassigned":"غير مسند",
+    "All Projects":"كل المشاريع","All Owners":"كل المسؤولين","All Statuses":"كل الحالات","Clear filters":"مسح التصفية","Clear":"مسح","None due soon":"لا يوجد استحقاق قريب","No tasks or projects due in the next 5 days.":"لا توجد مهام أو مشاريع مستحقة خلال 5 أيام.","Upcoming — due within 5 days":"القادم، مستحق خلال 5 أيام","Today":"اليوم","Tomorrow":"غدًا",
+    "+ New project":"+ مشروع جديد","Sort by":"الترتيب حسب","Date: earliest first":"التاريخ: الأقدم أولًا","Date: latest first":"التاريخ: الأحدث أولًا","Name A–Z":"الاسم أبجديًا","Most overdue first":"الأكثر تأخرًا أولًا","Other":"أخرى",
+    "Type of event":"نوع الفعالية","Project":"المشروع","Lead":"مدير المشروع","Lead…":"مدير المشروع…","Event date":"تاريخ الفعالية","Date received":"تاريخ الاستلام","Location":"الموقع","Venue":"مقر الفعالية","Cost":"التكلفة","Status":"الحالة","Progress":"نسبة الإنجاز","Type…":"النوع…","Select…":"اختر…","City":"المدينة",
+    "Task":"المهمة","Owner":"المسؤول","Supervisor":"المشرف","Due Date":"تاريخ الاستحقاق","Notes":"الملاحظات","Next Step":"الخطوة التالية","+ add":"+ إضافة","+ add date":"+ إضافة تاريخ","+ choose":"+ اختيار","+ set project":"+ تحديد المشروع","+ Add task to this project":"+ إضافة مهمة للمشروع","No tasks yet.":"لا توجد مهام بعد.","No tasks yet":"لا توجد مهام بعد","No tasks match the current filters.":"لا توجد مهام مطابقة للتصفية.","Hide":"إخفاء","Unhide":"إظهار","Delete":"حذف","Remove":"إزالة","total":"إجمالًا",
+    "Planning document":"العرض التحضيري","Report":"التقرير الختامي","Nothing uploaded yet.":"لم يُرفع شيء بعد.","Upload":"رفع","Replace":"استبدال","Download":"تنزيل","Upload report":"رفع التقرير الختامي","File":"الملف","Size":"الحجم","Uploaded by":"رفعه","Date":"التاريخ","Type":"النوع","All types":"كل الأنواع","Include earlier versions":"تضمين الإصدارات السابقة","earlier version":"إصدار سابق","project deleted":"مشروع محذوف","No documents yet. Open a project on the Projects tab and upload its planning document or report there.":"لا توجد مستندات بعد. افتح مشروعًا من تبويب المشاريع وارفع العرض التحضيري أو التقرير الختامي.","Nothing matches this search.":"لا توجد نتائج مطابقة.","No documents match.":"لا توجد نتائج مطابقة.",
+    "Off day":"إجازة","Sick leave":"إجازة مرضية","Remote":"عمل عن بُعد","Build up":"تجهيز الموقع","Off days this month":"أيام الإجازات هذا الشهر","Sick days this month":"أيام الإجازات المرضية هذا الشهر","Remote days this month":"أيام العمل عن بُعد هذا الشهر","Build up days this month":"أيام تجهيز الموقع هذا الشهر","Everyone":"الجميع","Everyone is in the office.":"الجميع في المكتب.","Person":"الموظف","From":"من","To":"إلى","Add entry":"إضافة","Undo remove":"تراجع عن الإزالة","Pick a person first":"اختر الموظف أولًا","Pick a start date first":"اختر تاريخ البداية أولًا","The end date can't be before the start date":"لا يمكن أن يسبق تاريخ النهاية تاريخ البداية",
+    "Projects past their date, still open":"مشاريع تجاوزت موعدها ولم تُغلق","Overdue tasks":"المهام المتأخرة","Projects with no lead":"مشاريع بلا مدير مشروع","Tasks with no owner":"مهام غير مسندة","Projects with no date":"مشاريع بلا تاريخ","Tasks completed":"المهام المكتملة","Events in next 30 days":"فعاليات خلال 30 يومًا","Needs attention":"يحتاج إلى متابعة","Nothing needs attention right now.":"لا شيء يحتاج إلى متابعة الآن.","Event readiness":"جاهزية الفعاليات","No events in the next 90 days.":"لا توجد فعاليات خلال 90 يومًا.","Events by month":"الفعاليات حسب الشهر","Tasks by owner":"المهام حسب المسؤول","Open":"مفتوحة","Next events":"الفعاليات القادمة","No upcoming events with a date.":"لا توجد فعاليات قادمة بتاريخ محدد.","Away in the next 7 days":"الغياب خلال 7 أيام","No Presence entries for the next 7 days.":"لا توجد إدخالات في الحضور خلال 7 أيام.","Missing reports":"التقارير الختامية الناقصة","Every finished event has its report.":"كل فعالية منتهية لها تقرير ختامي.","Clash warnings":"تنبيهات التعارض","No clashes found.":"لا يوجد تعارض.","Loading documents…":"جارٍ تحميل المستندات…","Date confirmed":"تأكيد التاريخ","Choose lead":"اختر مدير المشروع","Choose owner":"اختر المسؤول","Save summary as PDF":"حفظ الملخص PDF","Lead away":"مدير المشروع غائب","Same day":"اليوم نفسه","and":"و","Done":"مكتمل","Missing":"ناقص",
+    "Event":"الفعالية","None":"لا يوجد","Needs a decision":"يحتاج إلى قرار","Clashes":"التعارضات","By type":"حسب النوع",
+    "Add":"إضافة","Name":"الاسم","Email":"البريد الإلكتروني","Role":"الصلاحية","Admin":"مدير النظام","Editor":"محرر","Viewer (view only)":"مشاهد (عرض فقط)","you":"أنت","Add person":"إضافة شخص","Loading…":"جارٍ التحميل…","Could not load the team list.":"تعذر تحميل قائمة الفريق.","Only people on this list can sign in. Admin can change everything and manage this list. Editor can change data. Viewer can only look.":"يمكن فقط لمن في هذه القائمة تسجيل الدخول. مدير النظام يغيّر كل شيء ويدير القائمة، والمحرر يعدّل البيانات، والمشاهد يطّلع فقط.",
+    "+ Add owner":"+ إضافة مسؤول","No owners yet.":"لا يوجد مسؤولون بعد.","Delete list":"حذف القائمة","+ Create List":"+ إنشاء قائمة","+ Create new list…":"+ إنشاء قائمة جديدة…","No values yet":"لا توجد قيم بعد","(custom)":"(مخصص)","Add a Column":"إضافة عمود","Add Column":"إضافة عمود","Column name":"اسم العمود","Field type":"نوع الحقل","Text":"نص","Long text":"نص طويل","Dropdown list":"قائمة منسدلة","Allow selecting multiple values":"السماح باختيار أكثر من قيمة","Use list":"استخدام القائمة","New list name":"اسم القائمة الجديدة","show less":"عرض أقل",
+    "MT Events Tracker":"متابعة فعاليات الوزارة","Checking sign-in…":"جارٍ التحقق من الدخول…","Send code":"إرسال الرمز","Sign in":"تسجيل الدخول","Use a different email":"استخدام بريد آخر","Sign in with your work email":"سجّل الدخول ببريد العمل","Your session ended. Sign in again with your work email.":"انتهت الجلسة. سجّل الدخول مجددًا ببريد العمل.","This email isn't on the approved list. Ask the admin to add you, then sign in again.":"هذا البريد غير مدرج في القائمة المعتمدة. اطلب من مدير النظام إضافتك ثم سجّل الدخول.","Couldn't reach the server. Check your connection and try again.":"تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مجددًا.","View only: you can look around, but changes are turned off for your account.":"عرض فقط: يمكنك الاطلاع، والتعديل غير متاح لحسابك.",
+    "Search tasks, projects, owners, notes...":"ابحث في المهام والمشاريع والمسؤولين والملاحظات…","Search project, file or person":"ابحث عن مشروع أو ملف أو شخص","+ Add new value...":"+ إضافة قيمة جديدة…","New owner name...":"اسم المسؤول الجديد…","New list name (e.g. Priority, Location)":"اسم قائمة جديدة (مثل الأولوية أو الموقع)","Name (as in Owners)":"الاسم (كما في قائمة المسؤولين)","Work email":"بريد العمل","Code from your email":"الرمز المرسل إلى بريدك","e.g. Priority":"مثل: الأولوية",
+    "Click to rename":"انقر لإعادة التسمية","Close":"إغلاق","Undo":"تراجع","Redo":"إعادة","Undo (Ctrl/Cmd+Z)":"تراجع (Ctrl/Cmd+Z)","Redo (Ctrl+Y / Ctrl/Cmd+Shift+Z)":"إعادة (Ctrl+Y / Ctrl/Cmd+Shift+Z)","Show / hide stats":"القائمة","Show or hide stats":"القائمة","Remove this stat":"إخفاء هذه الإحصائية","Drag to resize":"اسحب لتغيير العرض","Delete task":"حذف المهمة","Hide task":"إخفاء المهمة","Unhide task":"إظهار المهمة","Insert a new task right after this one":"إدراج مهمة بعد هذه","Rename project":"إعادة تسمية المشروع","Project status (optional)":"حالة المشروع (اختياري)","Select this project":"تحديد هذا المشروع","Select all projects shown":"تحديد كل المشاريع المعروضة","Delete this project and all its tasks":"حذف المشروع وكل مهامه","Show this project again":"إظهار المشروع مجددًا","Hide this project (you can show it again from Actions → Show Hidden Rows)":"إخفاء المشروع (يمكن إظهاره من الإجراءات ← إظهار المخفي)","Filter by person":"تصفية حسب الموظف","Filter by type":"تصفية حسب النوع","Previous month":"الشهر السابق","Next month":"الشهر التالي","Remove entry":"إزالة الإدخال","Hide column":"إخفاء العمود","Remove column":"إزالة العمود",
+    "Click to filter by this owner":"انقر للتصفية حسب هذا المسؤول","Manage Dropdown Lists":"إدارة القوائم المنسدلة",
+    "Sun":"الأحد","Mon":"الاثنين","Tue":"الثلاثاء","Wed":"الأربعاء","Thu":"الخميس","Fri":"الجمعة","Sat":"السبت",
+    "This file is empty.":"هذا الملف فارغ.","That owner already exists.":"هذا المسؤول موجود بالفعل.","\"Unassigned\" is reserved.":"الاسم \"Unassigned\" محجوز.","Please enter a column name.":"أدخل اسم العمود.","Please name the new list.":"أدخل اسم القائمة الجديدة.","A list with that name already exists.":"توجد قائمة بهذا الاسم.","Delete this task?":"حذف هذه المهمة؟"
+  };
+  const M = {January:"يناير",February:"فبراير",March:"مارس",April:"أبريل",May:"مايو",June:"يونيو",July:"يوليو",August:"أغسطس",September:"سبتمبر",October:"أكتوبر",November:"نوفمبر",December:"ديسمبر"};
+  Object.keys(M).forEach(k=>{ M[k.slice(0,3)] = M[k]; });
+  const MRE = new RegExp('\\b(' + Object.keys(M).sort((a,b)=>b.length-a.length).join('|') + ')\\b','g');
+  const cnt = (n,f)=>{ n = +n; return n===1 ? f[0] : n===2 ? f[1] : n+' '+(n===0 || (n>=3 && n<=10) ? f[2] : f[3]); };
+  const TASK = ["مهمة واحدة","مهمتان","مهام","مهمة"], PROJ = ["مشروع واحد","مشروعان","مشاريع","مشروعًا"], DAY = ["يوم واحد","يومان","أيام","يومًا"], FILE = ["ملف واحد","ملفان","ملفات","ملفًا"];
+  const w = s=>{ const t = tr(s); return t===null ? s : t; };
+  const P = [
+    [/^Data as of (.+)$/, m=>"البيانات حتى \u2066"+m[1]+"\u2069"],
+    [/^(\d+) tasks?$/, m=>cnt(m[1],TASK)], [/^(\d+) projects?$/, m=>cnt(m[1],PROJ)],
+    [/^(\d+) tasks? in total$/, m=>cnt(m[1],TASK)+" إجمالًا"],
+    [/^In (\d+) days$/, m=>"خلال "+cnt(m[1],DAY)],
+    [/^(\d+) selected$/, m=>"المحدد: "+m[1]],
+    [/^(\d+)\/(\d+) completed$/, m=>"مكتمل "+m[1]+" من "+m[2]], [/^(\d+) of (\d+) completed$/, m=>"مكتمل "+m[1]+" من "+m[2]], [/^(\d+) of (\d+)$/, m=>m[1]+" من "+m[2]],
+    [/^(\d+) completed$/, m=>"مكتمل "+m[1]], [/^(\d+) overdue$/, m=>"متأخر "+m[1]],
+    [/^(\d+) done, (\d+) open(?: \((\d+) overdue\))?$/, m=>"مكتمل "+m[1]+"، مفتوح "+m[2]+(m[3]?" (متأخر "+m[3]+")":"")],
+    [/^Tasks: (\d+) of (\d+) done$/, m=>"المهام: مكتمل "+m[1]+" من "+m[2]],
+    [/^Lead: (.+)$/, m=>"مدير المشروع: "+m[1]],
+    [/^(Organized|Participation|No type) (\d+)$/, m=>(m[1]==="No type"?"بلا نوع":D[m[1]])+" "+m[2]],
+    [/^(\d+) days? apart$/, m=>"بفارق "+cnt(m[1],DAY)],
+    [/^(.+), (?:today|(tomorrow)|(\d+) days left)$/, m=>/^\d/.test(m[1]) ? w(m[1])+"، "+(m[2]?"غدًا":m[3]?"متبقٍ "+cnt(m[3],DAY):"اليوم") : null],
+    [/^Ended (.+)$/, m=>"انتهت في "+w(m[1])],
+    [/^Both on (.+?)(?:, same lead: (.+))?$/, m=>"كلتاهما في "+w(m[1])+(m[2]?"، ومدير المشروع نفسه: "+m[2]:"")],
+    [/^(\d+ \w{3}) and (\d+ \w{3})(?:, same lead: (.+))?$/, m=>w(m[1])+" و"+w(m[2])+(m[3]?"، ومدير المشروع نفسه: "+m[3]:"")],
+    [/^([^:].*), the lead, is (on sick leave|off) (?:on )?(.+)\. Event on (.+)$/, m=>"مدير المشروع "+m[1]+" في "+(m[2]==="off"?"إجازة":"إجازة مرضية")+" "+w(m[3])+"، والفعالية في "+w(m[4])],
+    [/^Not in the chart: (.+)\.$/, m=>"خارج الرسم: "+m[1].replace(/(\d+) with no date/,"$1 بلا تاريخ").replace(/(\d+) outside these 12 months/,"$1 خارج هذه الأشهر").replace(", ","، ")],
+    [/^Events by month: (.+)$/, m=>"الفعاليات حسب الشهر: "+m[1].replace(MRE,x=>M[x])],
+    [/^Saved: (.+) is now the lead of (.+)\.$/, m=>"تم الحفظ: "+m[1]+" مدير مشروع "+m[2]+"."], [/^Saved: (.+) now owns (.+)\.$/, m=>"تم الحفظ: أُسندت "+m[2]+" إلى "+m[1]+"."],
+    [/^No events in (.+)\.$/, m=>"لا توجد فعاليات في "+w(m[1])+"."],
+    [/^\+(\d+) more$/, m=>"+"+m[1]+" أخرى"],
+    [/^(Show Hidden Rows|Hide Again) \((\d+)\)$/, m=>D[m[1]]+" ("+m[2]+")"],
+    [/^(\d+) files? shown$/, m=>"المعروض: "+cnt(m[1],FILE)], [/^(\d+) stored$/, m=>"المحفوظ: "+m[1]], [/^([^·]+) used of about 1 GB$/, m=>"المستخدم "+m[1]+" من نحو 1 GB"],
+    [/^(\d+) earlier versions?$/, m=>"الإصدارات السابقة: "+m[1]],
+    [/^Uploading (.+)$/, m=>"جارٍ رفع "+m[1]], [/^Upload failed: (.+)$/, m=>"تعذر الرفع: "+m[1]], [/^This file is (.+)\. The limit is 50 MB\.$/, m=>"حجم الملف "+m[1]+"، والحد الأقصى 50 MB."],
+    [/^Summary, (.+)$/, m=>"ملخص، "+w(m[1])],
+    [/^(\d+) past their date and still open:$/, m=>cnt(m[1],PROJ)+" تجاوزت موعدها ولم تُغلق:"], [/^(\d+) with no lead:$/, m=>cnt(m[1],PROJ)+" بلا مدير مشروع:"], [/^(\d+) overdue tasks?$/, m=>"المهام المتأخرة: "+m[1]], [/^(\d+) finished with no report:$/, m=>"فعاليات منتهية بلا تقرير ختامي ("+m[1]+"):"], [/^and more$/, ()=>"وغيرها"],
+    [/^(\d+) organized, (\d+) participation(?:, (\d+) with no type)?$/, m=>"تنظيم "+m[1]+"، مشاركة "+m[2]+(m[3]?"، بلا نوع "+m[3]:"")],
+    [/^: (.+?)\. (.+)$/, m=>{ const a = m[1]==="lead away"?"مدير المشروع غائب":m[1]==="same day"?"اليوم نفسه":w(m[1]); return ": "+a+". "+w(m[2]); }],
+    [/^(.+) — canceled — click to open$/, m=>m[1]+" — ملغى — انقر للفتح"], [/^(.+) — (Organized|Participation) — click to open$/, m=>m[1]+" — "+D[m[2]]+" — انقر للفتح"], [/^(.+) — click to open$/, m=>m[1]+" — انقر للفتح"],
+    [/^Add value to (.+)\.\.\.$/, m=>"إضافة قيمة إلى "+w(m[1])+"…"], [/^(?:Colour|Choose a color) for (.+)$/, m=>"لون "+m[1]],
+    [/^Signed in as (.+)$/, m=>"تم الدخول باسم "+m[1]], [/^We sent a code to (.+)\. Check your inbox \(and junk folder\)\.$/, m=>"أرسلنا رمزًا إلى "+m[1]+". تحقق من البريد الوارد وغير الهام."],
+    [/^No options in "(.+)" yet — add one below\.$/, m=>"لا توجد خيارات في \""+m[1]+"\" بعد. أضف واحدًا أدناه."],
+    [/^Remove (.+)\? They will no longer be able to sign in\.$/, m=>"إزالة "+m[1]+"؟ لن يتمكن من تسجيل الدخول."],
+    [/^Remove "(.+)"\? They will be taken off (\d+) tasks? [\s\S]*$/, m=>"إزالة \""+m[1]+"\"؟ سيُزال من "+cnt(m[2],TASK)+"، وتبقى المهام كما هي، وتظهر غير مسندة إن لم يكن لها مسؤول آخر."],
+    [/^Remove "(.+)"\?$/, m=>"إزالة \""+m[1]+"\"؟"],
+    [/^Remove the "(.+)" column\? [\s\S]*$/, m=>"إزالة عمود \""+w(m[1])+"\"؟ تبقى قيمه محفوظة في بياناتك."],
+    [/^"(.+)" is used on one or more tasks\. Remove it from "(.+)" anyway\? [\s\S]*$/, m=>"\""+m[1]+"\" مستخدمة في مهمة أو أكثر. هل تريد إزالتها من \""+m[2]+"\"؟ (تبقى قيم المهام كما هي)"],
+    [/^Can't delete "(.+)" — it's used by the "(.+)" column\. Remove that column first\.$/, m=>"لا يمكن حذف \""+m[1]+"\" لأنها مستخدمة في عمود \""+w(m[2])+"\". أزل العمود أولًا."],
+    [/^Delete the list "(.+)"\?$/, m=>"حذف القائمة \""+m[1]+"\"؟"],
+    [/^Delete project "([\s\S]+)"(?: and its (\d+) tasks?)?\?\n\n[\s\S]*$/, m=>"حذف مشروع \""+m[1]+"\""+(m[2]?" مع "+cnt(m[2],TASK):"")+"؟\n\nيمكنك التراجع مباشرة بـ Ctrl+Z (أو Cmd+Z)."],
+    [/^Delete (\d+) projects?(?: and their (\d+) tasks?)?\?\n\n[\s\S]*$/, m=>"حذف "+cnt(m[1],PROJ)+(m[2]?" مع "+cnt(m[2],TASK):"")+"؟\n\nيمكنك التراجع مباشرة بـ Ctrl+Z (أو Cmd+Z)."],
+    [/^Delete "([\s\S]+)" permanently\?\n\n[\s\S]*$/, m=>"حذف \""+m[1]+"\" نهائيًا؟\n\nلا يمكن التراجع عن ذلك."],
+    [/^Could not download this file (.+)$/, m=>"تعذر تنزيل الملف "+m[1]], [/^Could not delete this file (.+)$/, m=>"تعذر حذف الملف "+m[1]]
+  ];
+  // Arabic for one piece of the tracker's own text, or null when it isn't ours
+  function tr(s){
+    const m = String(s).match(/^(\s*)([\s\S]*?)(\s*)$/), c = m[2].replace(/\s+/g,x=>x.includes('\n\n')?'\n\n':' ');
+    if(!/[A-Za-z]/.test(c)) return null;
+    let r = Object.prototype.hasOwnProperty.call(D,c) ? D[c] : null;
+    if(r===null) for(const [re,f] of P){ const k = c.match(re); if(k){ r = f(k); if(r!==null) break; } }
+    if(r===null && c.includes('·')){ let hit = false; const q = c.split(/\s*·\s*/).map(x=>{ const t = x ? tr(x) : null; if(t!==null) hit = true; return t===null ? x : t; }); if(hit) r = (q[0]===''?'· '+q.slice(1).join(' · '):q.join(' · ')); }
+    if(r===null){ const t = c.replace(MRE,x=>M[x]).replace(' to ',' إلى ').replace('(today)','(اليوم)').replace('(TBC)','(غير مؤكد)').replace(/\b\d\d-\d\d\b/g,'\u2066$&\u2069'); if(t!==c && !/[A-Za-z]/.test(t)) r = t; }
+    return r===null ? null : m[1]+r+m[3];
+  }
+  // places that show what people typed: never touched
+  const SKIP = 'script,style,textarea,bdi:not(.da-ck bdi),[dir="auto"],.cell-text:not(.placeholder),.owner-chip,.ml-chip,.proj,.kproj,.ktask,.wl-name,.doc-name,#platformTitle,#acctWho,.lb-cap,.pr-cell .pr-chip,.pr-row > span:first-child,.tm-table td:nth-child(-n+2),.dv-t td:nth-child(5),#langRow .theme-seg';
+  const OURS = '.badge,.dv-del,.due,.cell-text.placeholder';
+  const PEOPLE = '#fProject,#fOwner,#prPerson,#prFP,[data-f="lead"],[data-dalead],[data-daown]';
+  const ATTR = ['placeholder','title','aria-label'];
+  function ours(el, text){
+    if(!el) return false;
+    if(text==='Unassigned') return true;
+    if(el.tagName==='OPTION' && el.value!=='' && el.closest(PEOPLE)) return false;
+    const s = el.closest(SKIP); if(!s) return true;
+    const o = el.closest(OURS); return !!o && s.contains(o) && s!==o;
+  }
+  function text(n){
+    if(n.data===n.__ar) return;
+    const el = n.parentElement;
+    if(!ours(el, n.data.trim())) return;
+    const t = el.className==='cal-h' ? 'حنثرخجس'[[...el.parentElement.children].indexOf(el)] || null : tr(n.data); if(t===null) return;   // one-letter weekdays go by position
+    if(el.tagName==='OPTION' && !el.hasAttribute('value')) el.setAttribute('value', el.value);   // keep the saved value in English
+    n.__en = n.data; n.__ar = t; n.data = t;
+  }
+  function attrs(el){
+    if(el.closest('.doc-name,.pic-t,#platformTitle')) return;
+    ATTR.forEach(a=>{
+      const v = el.getAttribute(a); if(!v || (el.__arA && el.__arA[a]===v)) return;
+      const t = tr(v); if(t===null) return;
+      (el.__enA = el.__enA||{})[a] = v; (el.__arA = el.__arA||{})[a] = t; el.setAttribute(a,t);
+    });
+  }
+  function walk(root, back){
+    if(root.nodeType===3){ back ? undo(root) : text(root); return; }
+    if(root.nodeType!==1) return;
+    const it = document.createTreeWalker(root, 5); let n = root;
+    do{ if(n.nodeType===3) back ? undo(n) : text(n); else back ? undoA(n) : attrs(n); } while(n = it.nextNode());
+  }
+  function undo(n){ if(n.__ar!==undefined && n.data===n.__ar) n.data = n.__en; n.__ar = undefined; }
+  function undoA(el){ if(el.__arA) Object.keys(el.__arA).forEach(a=>{ if(el.getAttribute(a)===el.__arA[a]) el.setAttribute(a, el.__enA[a]); }); el.__arA = null; }
+  // the original English of a button etc., for code that checks its wording
+  window.__EN = el=>{ let s=''; const it = document.createTreeWalker(el,4); let n; while(n = it.nextNode()) s += (n.__ar!==undefined && n.data===n.__ar) ? n.__en : n.data; return s; };
+  const mo = new MutationObserver(list=>{ if(!ar) return; list.forEach(r=>{ if(r.type==='childList') r.addedNodes.forEach(n=>walk(n)); else if(r.type==='characterData') text(r.target); else attrs(r.target); }); });
+  mo.observe(document.body, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:ATTR});
+  ['alert','confirm'].forEach(k=>{ const f = window[k].bind(window); window[k] = s=>f(ar ? w(String(s)) : s); });
+  function apply(){
+    html.dir = ar ? 'rtl' : 'ltr'; html.lang = ar ? 'ar' : 'en';
+    walk(document.body, !ar);
+    document.querySelectorAll('#langRow [data-lang]').forEach(b=>b.classList.toggle('on', (b.dataset.lang==='ar')===ar));
+  }
+  document.querySelectorAll('#langRow [data-lang]').forEach(b=>b.addEventListener('click', e=>{
+    e.stopPropagation(); ar = b.dataset.lang==='ar';
+    try{ localStorage.setItem(KEY, ar ? 'ar' : 'en'); }catch(_){}
+    apply();
+  }));
+  window.__TR = tr;
+  apply();
 })();
 </script>
 </body>
