@@ -277,7 +277,7 @@
   .pr-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;}
   .pr-top select, .pr-form select, .pr-form input{height:32px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;font-family:inherit;font-size:13px;}
   .pr-month{font-weight:700;font-size:16px;min-width:140px;text-align:center;}
-  .pr-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+  .pr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px;}
   .pr-stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);}
   .pr-stat b{display:block;font-size:22px;font-weight:700;}
   .pr-stat span{font-size:12px;color:var(--sub);}
@@ -293,6 +293,7 @@
   .pr-t-sick{background:var(--red-soft);color:var(--red);}
   .pr-t-rem{background:var(--green-soft);color:var(--green);}
   .pr-t-build{background:var(--purple-soft);color:var(--purple);}
+  .pr-t-visit{background:var(--amber-soft);color:var(--amber);}
   .pr-more{font-size:11px;color:var(--sub);padding-left:4px;}
   .pr-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub);margin:10px 0;}
   .pr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;}
@@ -3248,7 +3249,7 @@ function persistPresence(){
 const _persistPresence = persistPresence;
 persistPresence = function(){ _persistPresence(); queuePush('presence', PRESENCE); };
 
-const PR_TYPES = {off:"Off day", sick:"Sick leave", rem:"Remote", build:"Build up"};
+const PR_TYPES = {off:"Off day", sick:"Sick leave", rem:"Remote", build:"Build up", visit:"Site visit"};
 const PR_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const prState = {y:+TODAY.slice(0,4), m:+TODAY.slice(5,7)-1, sel:TODAY, last:null, built:false};
 function prIso(y,m,d){ return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"); }
@@ -3279,10 +3280,11 @@ function prShell(){
       <div class="pr-stat"><b id="prSSick">0</b><span>Sick days this month</span></div>
       <div class="pr-stat"><b id="prSRem">0</b><span>Remote days this month</span></div>
       <div class="pr-stat"><b id="prSBuild">0</b><span>Build up days this month</span></div>
+      <div class="pr-stat"><b id="prSVisit">0</b><span>Site visit days this month</span></div>
     </div>
     <div class="pr-grid" id="prGrid"></div>
     <div class="pr-leg">
-      <span><i class="pr-t-off"></i>Off day</span><span><i class="pr-t-sick"></i>Sick leave</span><span><i class="pr-t-rem"></i>Remote</span><span><i class="pr-t-build"></i>Build up</span>
+      <span><i class="pr-t-off"></i>Off day</span><span><i class="pr-t-sick"></i>Sick leave</span><span><i class="pr-t-rem"></i>Remote</span><span><i class="pr-t-build"></i>Build up</span><span><i class="pr-t-visit"></i>Site visit</span>
     </div>
     <div class="pr-det"><div class="pr-dett" id="prDetTitle"></div><div id="prDet"></div></div>
     <div class="pr-form">
@@ -3308,7 +3310,7 @@ function renderPresence(){
   $('prMonth').textContent = PR_MONTHS[prState.m] + " " + prState.y;
   const y = prState.y, m = prState.m;
   const first = new Date(Date.UTC(y,m,1)).getUTCDay(), dim = new Date(Date.UTC(y,m+1,0)).getUTCDate();
-  const cnt = {off:0, sick:0, rem:0, build:0};
+  const cnt = {off:0, sick:0, rem:0, build:0, visit:0};
   let html = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(n=>`<div class="pr-dow">${n}</div>`).join("");
   for(let i=0;i<first;i++) html += '<div></div>';
   for(let d=1; d<=dim; d++){
@@ -3319,7 +3321,7 @@ function renderPresence(){
     html += `<div class="pr-cell${we?' we':''}${ds===TODAY?' today':''}${ds===prState.sel?' sel':''}" data-d="${ds}"><div class="pr-n">${d}</div>${chips}</div>`;
   }
   $('prGrid').innerHTML = html;
-  $('prSOff').textContent = cnt.off; $('prSSick').textContent = cnt.sick; $('prSRem').textContent = cnt.rem; $('prSBuild').textContent = cnt.build;
+  $('prSOff').textContent = cnt.off; $('prSSick').textContent = cnt.sick; $('prSRem').textContent = cnt.rem; $('prSBuild').textContent = cnt.build; $('prSVisit').textContent = cnt.visit;
   $('prUndo').disabled = !prState.last;
   const dt = new Date(prState.sel+"T00:00:00Z"), day = prOn(prState.sel);
   $('prDetTitle').textContent = dt.getUTCDate()+" "+PR_MONTHS[dt.getUTCMonth()]+" "+dt.getUTCFullYear()+(prState.sel===TODAY?" (today)":"");
@@ -3899,7 +3901,7 @@ async function ensureDateTBC(){
     "Type of event":"نوع الفعالية","Project":"المشروع","Lead":"مدير المشروع","Lead…":"مدير المشروع…","Event date":"تاريخ الفعالية","Date received":"تاريخ الاستلام","Location":"الموقع","Venue":"مقر الفعالية","Cost":"التكلفة","Status":"الحالة","Progress":"نسبة الإنجاز","Type…":"النوع…","Select…":"اختر…","City":"المدينة",
     "Task":"المهمة","Owner":"مدير المشروع","Supervisor":"المشرف","Due Date":"تاريخ الاستحقاق","Notes":"الملاحظات","Next Step":"الخطوة التالية","+ add":"+ إضافة","+ add date":"+ إضافة تاريخ","+ choose":"+ اختيار","+ set project":"+ تحديد المشروع","+ Add task to this project":"+ إضافة مهمة للمشروع","No tasks yet.":"لا توجد مهام بعد.","No tasks yet":"لا توجد مهام بعد","No tasks match the current filters.":"لا توجد مهام مطابقة للتصفية.","Hide":"إخفاء","Unhide":"إظهار","Delete":"حذف","Remove":"إزالة","total":"إجمالًا",
     "Planning document":"العرض التحضيري","Report":"التقرير الختامي","Nothing uploaded yet.":"لم يُرفع شيء بعد.","Upload":"رفع","Replace":"استبدال","Download":"تنزيل","Upload report":"رفع التقرير الختامي","File":"الملف","Size":"الحجم","Uploaded by":"رفعه","Date":"التاريخ","Type":"النوع","All types":"جميع الأنواع","Include earlier versions":"تضمين الإصدارات السابقة","earlier version":"إصدار سابق","project deleted":"مشروع محذوف","No documents yet. Open a project on the Projects tab and upload its planning document or report there.":"لا توجد مستندات بعد. افتح مشروعًا من تبويب المشاريع وارفع العرض التحضيري أو التقرير الختامي.","Nothing matches this search.":"لا توجد نتائج مطابقة.","No documents match.":"لا توجد نتائج مطابقة.",
-    "Off day":"إجازة","Sick leave":"إجازة مرضية","Remote":"عمل عن بُعد","Build up":"تجهيز الموقع","Off days this month":"أيام الإجازات هذا الشهر","Sick days this month":"أيام الإجازات المرضية هذا الشهر","Remote days this month":"أيام العمل عن بُعد هذا الشهر","Build up days this month":"أيام تجهيز الموقع هذا الشهر","Everyone":"الجميع","Everyone is in the office.":"الجميع في المكتب.","Person":"الموظف","From":"من","To":"إلى","Add entry":"إضافة","Undo remove":"تراجع عن الإزالة","Pick a person first":"اختر الموظف أولًا","Pick a start date first":"اختر تاريخ البداية أولًا","The end date can't be before the start date":"لا يمكن أن يسبق تاريخ النهاية تاريخ البداية",
+    "Off day":"إجازة","Sick leave":"إجازة مرضية","Remote":"عمل عن بُعد","Build up":"تجهيز الموقع","Site visit":"زيارة موقع","Site visit days this month":"أيام زيارات المواقع هذا الشهر","Off days this month":"أيام الإجازات هذا الشهر","Sick days this month":"أيام الإجازات المرضية هذا الشهر","Remote days this month":"أيام العمل عن بُعد هذا الشهر","Build up days this month":"أيام تجهيز الموقع هذا الشهر","Everyone":"الجميع","Everyone is in the office.":"الجميع في المكتب.","Person":"الموظف","From":"من","To":"إلى","Add entry":"إضافة","Undo remove":"تراجع عن الإزالة","Pick a person first":"اختر الموظف أولًا","Pick a start date first":"اختر تاريخ البداية أولًا","The end date can't be before the start date":"لا يمكن أن يسبق تاريخ النهاية تاريخ البداية",
     "Projects past their date, still open":"مشاريع تجاوزت موعدها ولم تُغلق","Overdue tasks":"المهام المتأخرة","Projects with no lead":"مشاريع بلا مدير مشروع","Tasks with no lead":"مهام بلا مدير مشروع","Projects with no date":"مشاريع بلا تاريخ","Tasks completed":"المهام المكتملة","Events in next 30 days":"فعاليات خلال 30 يومًا","Needs attention":"يحتاج إلى متابعة","Nothing needs attention right now.":"لا شيء يحتاج إلى متابعة الآن.","Event readiness":"جاهزية الفعاليات","No events in the next 90 days.":"لا توجد فعاليات خلال 90 يومًا.","Events by month":"الفعاليات حسب الشهر","Tasks by lead":"المهام حسب مدير المشروع","Open":"مفتوحة","Next events":"الفعاليات القادمة","No upcoming events with a date.":"لا توجد فعاليات قادمة بتاريخ محدد.","Away in the next 7 days":"الغياب خلال 7 أيام","No Presence entries for the next 7 days.":"لا توجد إدخالات في الحضور خلال 7 أيام.","Missing reports":"التقارير الختامية الناقصة","Every finished event has its report.":"جميع الفعاليات المنتهية لها تقارير ختامية.","Clash warnings":"تنبيهات التعارض","No clashes found.":"لا يوجد تعارض.","Loading documents…":"جارٍ تحميل المستندات…","Date confirmed":"تأكيد التاريخ","Choose lead":"اختر مدير المشروع","Choose lead":"اختر مدير المشروع","Save summary as PDF":"حفظ الملخص PDF","Lead away":"مدير المشروع غائب","Same day":"اليوم نفسه","and":"و","Done":"مكتمل","Missing":"ناقص",
     "Event":"الفعالية","None":"لا يوجد","Needs a decision":"يحتاج إلى قرار","Clashes":"التعارضات","By type":"حسب النوع",
     "Add":"إضافة","Name":"الاسم","Email":"البريد الإلكتروني","Role":"الصلاحية","Admin":"مدير النظام","Editor":"محرر","Viewer (view only)":"مشاهد (عرض فقط)","you":"أنت","Add person":"إضافة شخص","Loading…":"جارٍ التحميل…","Could not load the team list.":"تعذر تحميل قائمة الفريق.","Only people on this list can sign in. Admin can change everything and manage this list. Editor can change data. Viewer can only look.":"يمكن فقط لمن في هذه القائمة تسجيل الدخول. مدير النظام يغيّر جميع البيانات ويدير القائمة، والمحرر يعدّل البيانات، والمشاهد يطّلع فقط.",
