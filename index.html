@@ -3750,7 +3750,7 @@ function renderDashboard(){
       ["Planning document", hasDoc(n,'planning')], [ts.length?`Tasks: ${dn} of ${ts.length} done`:"No tasks yet", ts.length>0 && dn===ts.length]];
   };
   const ready = comingUp.map(n=>{ const c=checks(n); return {n, c, ok:c.filter(x=>x[1]).length}; });
-  const readyHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : ready.map(r=>`<div class="da-e"><div class="da-r">${pBtn(r.n,daDate(pvDate(r.n))+", "+inDays(daysTo(pvDate(r.n))))}<span>${r.ok} of ${r.c.length} ready</span></div><div class="da-bar"><u style="width:${r.ok/r.c.length*100}%"></u></div><div class="da-ck">${r.c.map(x=>`<span class="${x[1]?'y':'n'}"><b aria-label="${x[1]?'Done':'Missing'}">${x[1]?'✓':'✕'}</b><bdi>${escapeHtml(x[0])}</bdi></span>`).join("")}</div></div>`).join("") || '<p class="da-n">No events in the next 90 days.</p>';
+  const readyHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : ready.map(r=>`<div class="da-e"><div class="da-r">${pBtn(r.n,daDate(pvDate(r.n))+", "+inDays(daysTo(pvDate(r.n))))}<span>${r.ok} of ${r.c.length} completed</span></div><div class="da-bar"><u style="width:${r.ok/r.c.length*100}%"></u></div><div class="da-ck">${r.c.map(x=>`<span class="${x[1]?'y':'n'}"><b aria-label="${x[1]?'Done':'Missing'}">${x[1]?'✓':'✕'}</b><bdi>${escapeHtml(x[0])}</bdi></span>`).join("")}</div></div>`).join("") || '<p class="da-n">No events in the next 90 days.</p>';
 
   // finished events (Organized / Participation) with no report in the archive
   const noReport = docsReady ? live.filter(n=>type(n)!=='n' && ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY && !hasDoc(n,'report')).sort((a,b)=>-byDate(a,b)) : [];
@@ -3773,7 +3773,7 @@ function renderDashboard(){
   if(!pr){ pr = document.createElement('div'); pr.id = 'daPrint'; document.body.appendChild(pr); }
   pr.innerHTML = `<h1>${escapeHtml(document.getElementById('platformTitle').textContent)}</h1><p>Summary, ${daDate(TODAY)} ${TODAY.slice(0,4)}</p>
     <div class="k">${kpi.map(k=>`<div><b>${k[1]}</b>${k[0]}</div>`).join("")}</div>
-    <h2>Next events</h2><table><thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Lead</th><th>Ready</th></tr></thead><tbody>${ahead.slice(0,8).map(n=>`<tr><td>${b(n)}</td><td>${daDate(pvDate(n))} ${pvDate(n).slice(0,4)}${pvMeta(n).status==="Date TBC"?" (TBC)":""}</td><td>${escapeHtml(pvMeta(n).type)}</td><td>${escapeHtml(pvMeta(n).lead||"None")}</td><td>${checks(n).filter(x=>x[1]).length} of 4</td></tr>`).join("") || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
+    <h2>Next events</h2><table><thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Lead</th><th>Completed</th></tr></thead><tbody>${ahead.slice(0,8).map(n=>`<tr><td>${b(n)}</td><td>${daDate(pvDate(n))} ${pvDate(n).slice(0,4)}${pvMeta(n).status==="Date TBC"?" (TBC)":""}</td><td>${escapeHtml(pvMeta(n).type)}</td><td>${escapeHtml(pvMeta(n).lead||"None")}</td><td>${checks(n).filter(x=>x[1]).length} of 4</td></tr>`).join("") || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
     ${need.length?`<h2>Needs a decision</h2><ul>${need.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
     ${clash.length?`<h2>Clashes</h2><ul>${clash.slice(0,5).map(c=>`<li>${c.names.map(b).join(" and ")}: ${escapeHtml(c.tag.toLowerCase())}. ${escapeHtml(c.note)}</li>`).join("")}</ul>`:""}
     <h2>By type</h2><p>${cnt('o')} organized, ${cnt('p')} participation${cnt('n')?", "+cnt('n')+" with no type":""}</p>`;
