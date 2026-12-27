@@ -585,6 +585,11 @@
   html[data-theme] body select:not(#none){-webkit-appearance:none;appearance:none;box-shadow:none;border-radius:8px;padding-inline-end:26px !important;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238f8d87' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") !important;background-repeat:no-repeat !important;background-position:right 9px center !important;background-size:12px 12px !important;}
   html[dir="rtl"] body select:not(#none):not(#none2){background-position:left 9px center !important;}
   .pv-head select[data-f="planned"]{padding-inline-start:12px;}
+  .pv-dt{display:flex;gap:6px;}
+  .pv-dt input{flex:1;min-width:0;}
+  .pv-head .pv-dt select{flex:none;width:92px;}
+  .pv-dt select:disabled{opacity:.45;}
+  .pf-chip{border:1px solid var(--line);background:var(--accent-soft);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;}
   /* ===== DASHBOARD ===== */
   body.dash-on #statsRow,body.dash-on #upcomingPanel,body.dash-on #workloadPanel{display:none !important;}
   body.dash-on .controls > input,body.dash-on .controls > select,body.dash-on .controls > .clearBtn{display:none !important;}
@@ -1114,7 +1119,8 @@ function renderStats(){
     el.addEventListener('click', ()=>{
       if(c.key === "__all"){ state.status=""; fStatus.value=""; }
       else if(c.key === "__overdue"){ toggleOverdueFilter(); return; }
-      else if(c.key === "__projects" || c.key === "__organized" || c.key === "__participation" || c.key === "__locations" || c.key === "__venues" || c.key === "__cost" || c.key === "__planned" || c.key === "__notplanned"){ setView('projects'); return; }
+      else if(PF[c.key]){ state.pf = state.pf===c.key ? "" : c.key; setView(state.view==='calendar' ? 'calendar' : 'projects'); return; }   // tap again to show everything
+      else if(c.key === "__projects" || c.key === "__locations" || c.key === "__venues" || c.key === "__cost"){ state.pf=""; setView('projects'); return; }
       else if(c.key === "__doneprojects"){ setView('completed'); return; }
       else if(c.key === "__week" || c.key === "__unassigned"){ return; }
       else { state.status = (state.status===c.key) ? "" : c.key; fStatus.value = state.status; }
@@ -1233,6 +1239,7 @@ function getFiltered(){
   return DATA.filter(d=>{
     if(d.hidden && !state.showHidden) return false;
     if(state.project && d.project !== state.project) return false;
+    if(!pvPfOk(d.project)) return false;
     if(state.owner && !d.owners.includes(state.owner)) return false;
     if(state.status && !d.statuses.includes(state.status)) return false;
     if(overdueOnly){
@@ -1277,8 +1284,8 @@ function dueCell(d){
   return `<span class="${cls}">${escapeHtml(d.due)}</span>`;
 }
 function addDays(dateStr, days){
-  const dt = new Date(dateStr+"T00:00:00");
-  dt.setDate(dt.getDate()+days);
+  const dt = new Date(dateStr+"T00:00:00Z");
+  dt.setUTCDate(dt.getUTCDate()+days);
   return dt.toISOString().slice(0,10);
 }
 // ---------- OWNER COLORS (auto-assigned per person, stable across reloads) ----------
@@ -1722,7 +1729,7 @@ function renderUpcoming(){
   // projects whose event date is coming up (their own date, or the last task date when none is set)
   const projs = pvNames()
     .filter(n=>!pvIsDone(n) && pvMeta(n).status !== "Canceled")
-    .map(n=>({kind:'project', date:pvDate(n), name:n}))
+    .map(n=>({kind:'project', date:pvCur(n), name:n, on:pvDate(n)<TODAY}))
     .filter(x=>x.date && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.date >= TODAY && x.date <= end);
   const items = tasks.concat(projs).sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : (a.kind===b.kind ? 0 : a.kind==='project' ? -1 : 1));
 
@@ -1737,7 +1744,7 @@ function renderUpcoming(){
   }
   body.innerHTML = items.map(it=>{
     const daysOut = Math.round((new Date(it.date+"T00:00:00") - new Date(TODAY+"T00:00:00")) / 86400000);
-    const dueLabel = daysOut===0 ? "Today" : daysOut===1 ? "Tomorrow" : `In ${daysOut} days`;
+    const dueLabel = it.on ? "On now" : daysOut===0 ? "Today" : daysOut===1 ? "Tomorrow" : `In ${daysOut} days`;
     if(it.kind==='project'){
       const m = pvMeta(it.name);
       return `
@@ -1892,7 +1899,9 @@ function renderCalendar(list){
     if(shownNames && !shownNames.has(name)) return;
     const k = pvDate(name);
     if(!k || !/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
-    (by[k] = by[k] || []).push({name, type: pvMeta(name).type || '', canceled: pvIsCanceled(name)});
+    if(!pvPfOk(name)) return;
+    const ev = {name, type: pvMeta(name).type || '', canceled: pvIsCanceled(name)};
+    for(let i=0, len=pvDays(name); i<len; i++){ const day = addDays(k,i); (by[day] = by[day] || []).push(ev); }
   });
   if(calYear === null){
     // first open: land on the month of the event closest to today
@@ -2030,9 +2039,11 @@ function pvEnsureMeta(name){
   if(!m){ m = {name, lead:"", date:""}; PROJECTS.push(m); }
   return m;
 }
+const PF = {__organized:['type','Organized'], __participation:['type','Participation'], __planned:['planned','Planned'], __notplanned:['planned','Not planned']};
+function pvPfOk(name){ const f = PF[state.pf]; return !f || pvMeta(name)[f[0]]===f[1]; }
 function pvFilterActive(){ return !!(state.search.trim() || state.project || state.owner || state.status || overdueOnly); }
 function pvClearFilters(){
-  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
+  state.pf=""; state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
   document.getElementById('search').value=""; fProject.value=""; fOwner.value=""; fStatus.value="";
 }
 const PV_W_KEY = "mtEventsTrackerProjectColWidths_v1";
@@ -2042,8 +2053,8 @@ let PV_COLS = loadPvCols();
 function pvShow(k){ return PV_COLS[k] !== false; }
 let PV_W = Object.assign({type:150, project:220, lead:110, date:140, status:130, location:140, venue:160, cost:120, planned:130, received:150}, (function(){ try{ return JSON.parse(localStorage.getItem(PV_W_KEY)||'{}'); }catch(e){ return {}; } })());
 PV_W.type = Math.max(150, PV_W.type || 150);   // wide enough for "Participation"
-function pvGridCols(){ return `44px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${PV_W.date}px ${pvShow('planned')?PV_W.planned+'px ':''}${pvShow('received')?PV_W.received+'px ':''}${pvShow('location')?PV_W.location+'px ':''}${pvShow('venue')?PV_W.venue+'px ':''}${pvShow('cost')?PV_W.cost+'px ':''}${PV_W.status}px minmax(150px,1fr) 118px`; }
-function pvMinWidth(){ return 44 + PV_W.type + PV_W.project + PV_W.lead + PV_W.date + (pvShow('planned')?PV_W.planned:0) + (pvShow('received')?PV_W.received:0) + (pvShow('location')?PV_W.location:0) + (pvShow('venue')?PV_W.venue:0) + (pvShow('cost')?PV_W.cost:0) + PV_W.status + 150 + 118 + 40 + 24 + 10; }
+function pvGridCols(){ return `44px ${PV_W.type}px ${PV_W.project}px ${PV_W.lead}px ${Math.max(236,PV_W.date)}px ${pvShow('planned')?PV_W.planned+'px ':''}${pvShow('received')?PV_W.received+'px ':''}${pvShow('location')?PV_W.location+'px ':''}${pvShow('venue')?PV_W.venue+'px ':''}${pvShow('cost')?PV_W.cost+'px ':''}${PV_W.status}px minmax(150px,1fr) 118px`; }
+function pvMinWidth(){ return 44 + PV_W.type + PV_W.project + PV_W.lead + Math.max(236,PV_W.date) + (pvShow('planned')?PV_W.planned:0) + (pvShow('received')?PV_W.received:0) + (pvShow('location')?PV_W.location:0) + (pvShow('venue')?PV_W.venue:0) + (pvShow('cost')?PV_W.cost:0) + PV_W.status + 150 + 118 + 40 + 24 + 10; }
 document.getElementById('projectsView').addEventListener('mousedown', e=>{
   const rs = e.target.closest('.pv-rs[data-w]');
   const cr = e.target.closest('.col-resizer[data-pvcol]');
@@ -2051,7 +2062,7 @@ document.getElementById('projectsView').addEventListener('mousedown', e=>{
   e.preventDefault(); e.stopPropagation();
   const handle = rs || cr, host = document.getElementById('projectsView');
   const key = rs ? rs.dataset.w : cr.dataset.pvcol;
-  const startX = e.clientX, start = rs ? PV_W[key] : getColWidth(key), min = rs ? (key==='project'?120:key==='type'?150:90) : 60;
+  const startX = e.clientX, start = rs ? (key==='date' ? Math.max(236,PV_W.date) : PV_W[key]) : getColWidth(key), min = rs ? (key==='project'?120:key==='type'?150:key==='date'?236:90) : 60;
   handle.classList.add('resizing');
   function move(ev){
     const w = Math.max(min, Math.round(start + (ev.clientX - startX)*(document.documentElement.dir==='rtl'?-1:1)));
@@ -2090,6 +2101,11 @@ function pvDate(name){
   DATA.forEach(d=>{ if(d.project===name && !d.hidden && d.due && ISO_RE.test(d.due) && d.due > best) best = d.due; });
   return best;
 }
+// an event can run several days: start date + number of days, kept on the project
+function pvDays(name){ const m = pvMeta(name), d = parseInt(m.days,10); return m.date && d>1 ? Math.min(d,366) : 1; }
+function pvEnd(name){ const s = pvDate(name); return ISO_RE.test(s) ? addDays(s, pvDays(name)-1) : s; }
+function pvCur(name){ const s = pvDate(name); return ISO_RE.test(s) && s<TODAY && pvEnd(name)>=TODAY ? TODAY : s; }   // an event that is on now counts as today
+function pvDaysOpts(name){ const n = pvDays(name), out = []; for(let i=1;i<=30 || i<=n;i++) if(i<=30 || i===n) out.push(`<option value="${i===1?'':i}"${i===n?' selected':''}>${i} day${i===1?'':'s'}</option>`); return out.join(''); }
 function pvOverCount(name){
   return DATA.filter(d=>d.project===name && !d.hidden && !d.statuses.includes("Completed") && !d.statuses.includes("Canceled") && d.due && ISO_RE.test(d.due) && d.due < TODAY).length;
 }
@@ -2145,7 +2161,7 @@ function renderProjectsView(list){
   const filt = pvFilterActive();
   const cols = visibleColumns().filter(x=>x.key!=='project');
   const owners = LISTS.Owner || [];
-  let html = `<div class="pv-top">${doneMode ? '' : '<button class="toolBtn primary" id="pvNew" type="button">+ New project</button>'}
+  let html = `<div class="pv-top">${doneMode ? '' : '<button class="toolBtn primary" id="pvNew" type="button">+ New project</button>'}${PF[state.pf] ? `<button class="pf-chip" id="pfClear" type="button" title="Show all projects">${PF[state.pf][1]} ✕</button>` : ''}
     <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;">Sort by
       <select id="pvSort" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--card);color:var(--ink);">
         <option value="date-asc"${pvSort==='date-asc'?' selected':''}>Date: earliest first</option>
@@ -2158,7 +2174,8 @@ function renderProjectsView(list){
   let shown = 0;
   pvVisible = [];
   pvOrder(pvNames()).forEach(name=>{
-    if(pvIsDone(name) !== doneMode) return;
+    if(!pvPfOk(name)) return;
+    if(pvIsDone(name) !== doneMode && !(PF[state.pf] && !doneMode)) return;   // a stat filter also lists the finished ones, so the count matches the card
     const tasks = list.filter(d=>d.project===name);
     if(filt && !tasks.length) return;
     shown++;
@@ -2180,7 +2197,7 @@ function renderProjectsView(list){
         <select data-pn="${en}" data-f="type" title="Type of event"><option value="">Type…</option><option value="Organized"${m.type==='Organized'?' selected':''}>Organized</option><option value="Participation"${m.type==='Participation'?' selected':''}>Participation</option></select>
         <input class="pv-name" dir="auto" value="${en}" data-pn="${en}" data-f="name" title="Rename project">
         <select data-pn="${en}" data-f="lead">${leadOpts}</select>
-        <div><input type="date" class="${!m.date && pvDate(name) ? 'pv-derived' : ''}" value="${escapeHtml(m.date || pvDate(name) || '')}" data-pn="${en}" data-f="date"></div>
+        <div class="pv-dt"><input type="date" class="${!m.date && pvDate(name) ? 'pv-derived' : ''}" value="${escapeHtml(m.date || pvDate(name) || '')}" data-pn="${en}" data-f="date"><select data-pn="${en}" data-f="days" title="How many days the event runs"${m.date?'':' disabled'}>${pvDaysOpts(name)}</select></div>
         ${pvShow('planned')?`<div><select data-pn="${en}" data-f="planned" title="Planned"><option value="">Select…</option><option value="Planned"${m.planned==='Planned'?' selected':''}>Planned</option><option value="Not planned"${m.planned==='Not planned'?' selected':''}>Not planned</option></select></div>`:''}${pvShow('received')?`<div><input type="date" value="${escapeHtml(m.received||'')}" data-pn="${en}" data-f="received" title="Date received"></div>`:''}
         ${pvShow('location')?`<div><input type="text" dir="auto" placeholder="Location" value="${escapeHtml(m.location||'')}" data-pn="${en}" data-f="location" title="City"></div>`:''}${pvShow('venue')?`<div><input type="text" dir="auto" placeholder="Venue" value="${escapeHtml(m.venue||'')}" data-pn="${en}" data-f="venue" title="Venue"></div>`:''}${pvShow('cost')?`<div><input type="text" inputmode="decimal" dir="auto" placeholder="Cost" value="${escapeHtml(m.cost||'')}" data-pn="${en}" data-f="cost" title="Cost"></div>`:''}
         <div><select data-pn="${en}" data-f="status" class="${m.status?'':'pv-derived'}" title="Project status (optional)"><option value=""></option>${[...new Set([...(m.status && !(LISTS.Status||[]).includes(m.status) ? [m.status] : []), ...(LISTS.Status||[])])].map(s=>`<option value="${escapeHtml(s)}"${s===m.status?' selected':''}>${escapeHtml(s)}</option>`).join("")}</select></div>
@@ -2199,6 +2216,7 @@ function renderProjectsView(list){
   c.innerHTML = html;
   c.style.setProperty('--pv-cols', pvGridCols());
 }
+document.getElementById('projectsView').addEventListener('click', e=>{ if(e.target.closest('#pfClear')){ state.pf=""; applyFilters(); } });
 function calLastProjects(){ return getFiltered(); }
 function pvRename(oldName, newName){
   newName = (newName||"").trim();
@@ -2373,7 +2391,7 @@ function applyFilters(){
   // update stat card active state
   document.querySelectorAll('.stat').forEach(el=>{
     const k = el.dataset.key;
-    const active = (k===state.status && k!=="__all" && k!=="__overdue") || (k==="__overdue" && overdueOnly);
+    const active = (k===state.status && k!=="__all" && k!=="__overdue") || (k==="__overdue" && overdueOnly) || (!!state.pf && k===state.pf);
     el.classList.toggle('active', active);
   });
 }
@@ -2384,7 +2402,7 @@ fProject.addEventListener('change', e=>{ state.project = e.target.value; applyFi
 fOwner.addEventListener('change', e=>{ state.owner = e.target.value; applyFilters(); });
 fStatus.addEventListener('change', e=>{ state.status = e.target.value; applyFilters(); });
 document.getElementById('clearFilters').addEventListener('click', ()=>{
-  state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
+  state.pf=""; state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
   document.getElementById('search').value="";
   fProject.value=""; fOwner.value=""; fStatus.value="";
   applyFilters();
@@ -3718,6 +3736,7 @@ const DA_COL = {o:"#5b9ee6", p:"#e58a55", n:"#8b8983", done:"#4fae8a", late:"#dc
 const daOpen = new Set(['late']);
 let daMsg = '', daMsgT = null;
 function daDate(iso){ return ISO_RE.test(iso||'') ? (+iso.slice(8))+" "+PR_MONTHS[+iso.slice(5,7)-1].slice(0,3) : ''; }
+function daRange(n){ const s = pvDate(n), e = pvEnd(n); return s===e ? daDate(s) : daDate(s)+" to "+daDate(e); }
 function renderDashboard(){
   const host = document.getElementById('dashboardView');
   const names = pvAllNames().filter(n=>!pvMeta(n).hidden), nameSet = new Set(names);
@@ -3726,7 +3745,7 @@ function renderDashboard(){
   const done = d=>d.statuses.includes("Completed"), closed = d=>done(d) || d.statuses.includes("Canceled");
   const late = d=>!closed(d) && ISO_RE.test(d.due||'') && d.due < TODAY;
   const counted = tasks.filter(d=>done(d) || !closed(d));
-  const soon = live.filter(n=>{ const k=pvDate(n); return ISO_RE.test(k) && k>=TODAY && k<=addDays(TODAY,30); });
+  const soon = live.filter(n=>{ const k=pvCur(n); return ISO_RE.test(k) && k>=TODAY && k<=addDays(TODAY,30); });
   const kpi = [["Projects",names.length],["Tasks completed",counted.filter(done).length+" of "+counted.length],["Overdue tasks",tasks.filter(late).length],["Events in next 30 days",soon.length]];
 
   const pBtn = (n,x)=>`<button type="button" data-dap="${escapeHtml(n)}"><bdi>${escapeHtml(n)}</bdi>${x?" · "+x:""}</button>`;
@@ -3735,14 +3754,14 @@ function renderDashboard(){
   const people = [...new Set([...(LISTS.Owner||[]), ...DATA.flatMap(d=>d.owners)])].filter(o=>o && o!=="Unassigned").sort((a,b)=>a.localeCompare(b));
   const pick = (btn,attr,id,label)=>window.__AUTH_CAN_EDIT ? `<div class="da-a">${btn}<select ${attr}="${escapeHtml(id)}" aria-label="${label}"><option value="">${label}</option>${people.map(o=>`<option>${escapeHtml(o)}</option>`).join("")}</select></div>` : btn;
   const byDate = (a,b)=>(pvDate(a)||'9')<(pvDate(b)||'9')?-1:1;
-  const past = open.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY).sort(byDate);
+  const past = open.filter(n=>ISO_RE.test(pvDate(n)) && pvEnd(n)<TODAY).sort(byDate);
   const noLead = open.filter(n=>!pvMeta(n).lead).sort(byDate);
   const noDate = open.filter(n=>!pvDate(n));
   const lateT = tasks.filter(late).sort((a,b)=>a.due<b.due?-1:1), noOwn = tasks.filter(d=>!closed(d) && d.owners.includes("Unassigned"));
   const att = [
-    ['late',"Projects past their date, still open",past.map(n=>pBtn(n,daDate(pvDate(n))))],
+    ['late',"Projects past their date, still open",past.map(n=>pBtn(n,daRange(n)))],
     ['tasks',"Overdue tasks",lateT.map(d=>tBtn(d,daDate(d.due)))],
-    ['lead',"Projects with no lead",noLead.map(n=>pick(pBtn(n,daDate(pvDate(n))),'data-dalead',n,'Choose lead'))],
+    ['lead',"Projects with no lead",noLead.map(n=>pick(pBtn(n,daRange(n)),'data-dalead',n,'Choose lead'))],
     ['owner',"Tasks with no owner",noOwn.map(d=>pick(tBtn(d),'data-daown',d.id,'Choose owner'))],
     ['date',"Projects with no date",noDate.map(n=>pBtn(n))]
   ].filter(a=>a[2].length);
@@ -3763,33 +3782,33 @@ function renderDashboard(){
   const maxO = Math.max(1,...rows.map(r=>r[1].d+r[1].o+r[1].l));
   const bar = (v,c)=>v?`<u style="width:${(v/maxO*96).toFixed(1)}%;background:${c}"></u>`:"";
 
-  const next = live.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)>=TODAY).sort(byDate).slice(0,5);
+  const next = live.filter(n=>ISO_RE.test(pvDate(n)) && pvCur(n)>=TODAY).sort(byDate).slice(0,5);
   const wk = addDays(TODAY,6), away = PRESENCE.filter(e=>e.a<=wk && e.b>=TODAY).sort((a,b)=>a.a<b.a?-1:1);
 
   // event readiness: lead, confirmed date, planning document, tasks
   const daysTo = iso=>Math.round((Date.parse(iso)-Date.parse(TODAY))/864e5);
-  const inDays = n=>n===0?"today":n===1?"tomorrow":n+" days left";
+  const inDays = n=>n<0?"on now":n===0?"today":n===1?"tomorrow":n+" days left";
   const hasDoc = (n,k)=>docsFor(n).some(d=>d.kind===k);
-  const comingUp = open.filter(n=>{ const k=pvDate(n); return ISO_RE.test(k) && k>=TODAY && k<=addDays(TODAY,90); }).sort(byDate);
+  const comingUp = open.filter(n=>{ const k=pvCur(n); return ISO_RE.test(k) && k>=TODAY && k<=addDays(TODAY,90); }).sort(byDate);
   const checks = n=>{
     const m = pvMeta(n), ts = tasks.filter(d=>d.project===n && (done(d) || !closed(d))), dn = ts.filter(done).length;
     return [[m.lead?"Lead: "+m.lead:"Lead", !!m.lead], ["Date confirmed", ISO_RE.test(m.date||'') && m.status!=="Date TBC"],
       ["Planning document", hasDoc(n,'planning')], [ts.length?`Tasks: ${dn} of ${ts.length} done`:"No tasks yet", ts.length>0 && dn===ts.length]];
   };
   const ready = comingUp.map(n=>{ const c=checks(n); return {n, c, ok:c.filter(x=>x[1]).length}; });
-  const readyHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : ready.map(r=>`<div class="da-e"><div class="da-r">${pBtn(r.n,daDate(pvDate(r.n))+", "+inDays(daysTo(pvDate(r.n))))}<span>${r.ok} of ${r.c.length} completed</span></div><div class="da-bar"><u style="width:${r.ok/r.c.length*100}%"></u></div><div class="da-ck">${r.c.map(x=>`<span class="${x[1]?'y':'n'}"><b aria-label="${x[1]?'Done':'Missing'}">${x[1]?'✓':'✕'}</b><bdi>${escapeHtml(x[0])}</bdi></span>`).join("")}</div></div>`).join("") || '<p class="da-n">No events in the next 90 days.</p>';
+  const readyHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : ready.map(r=>`<div class="da-e"><div class="da-r">${pBtn(r.n,daRange(r.n)+", "+inDays(daysTo(pvDate(r.n))))}<span>${r.ok} of ${r.c.length} completed</span></div><div class="da-bar"><u style="width:${r.ok/r.c.length*100}%"></u></div><div class="da-ck">${r.c.map(x=>`<span class="${x[1]?'y':'n'}"><b aria-label="${x[1]?'Done':'Missing'}">${x[1]?'✓':'✕'}</b><bdi>${escapeHtml(x[0])}</bdi></span>`).join("")}</div></div>`).join("") || '<p class="da-n">No events in the next 90 days.</p>';
 
   // finished events (Organized / Participation) with no report in the archive
-  const noReport = docsReady ? live.filter(n=>type(n)!=='n' && ISO_RE.test(pvDate(n)) && pvDate(n)<TODAY && !hasDoc(n,'report')).sort((a,b)=>-byDate(a,b)) : [];
+  const noReport = docsReady ? live.filter(n=>type(n)!=='n' && ISO_RE.test(pvDate(n)) && pvEnd(n)<TODAY && !hasDoc(n,'report')).sort((a,b)=>-byDate(a,b)) : [];
   const upMsg = n=>docsMsg[n+'|report'] ? `<small>${escapeHtml(docsMsg[n+'|report'])}</small>` : '';
-  const repHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : noReport.map(n=>`<div class="da-r"><span>${pBtn(n)}<small>Ended ${daDate(pvDate(n))}</small>${upMsg(n)}</span><button type="button" class="doc-btn doc-edit" data-docup="report" data-pn="${escapeHtml(n)}">Upload report</button></div>`).join("") || '<p class="da-n">Every finished event has its report.</p>';
+  const repHtml = !docsReady ? '<p class="da-n">Loading documents…</p>' : noReport.map(n=>`<div class="da-r"><span>${pBtn(n)}<small>Ended ${daDate(pvEnd(n))}</small>${upMsg(n)}</span><button type="button" class="doc-btn doc-edit" data-docup="report" data-pn="${escapeHtml(n)}">Upload report</button></div>`).join("") || '<p class="da-n">Every finished event has its report.</p>';
 
   // clashes: events 5 days apart or less, and a lead who is off or sick on the event date
-  const ahead = open.filter(n=>ISO_RE.test(pvDate(n)) && pvDate(n)>=TODAY && type(n)!=='n').sort(byDate), clash = [];
+  const ahead = open.filter(n=>ISO_RE.test(pvDate(n)) && pvCur(n)>=TODAY && type(n)!=='n').sort(byDate), clash = [];
   ahead.forEach((n,i)=>{
-    const dt = pvDate(n), lead = pvMeta(n).lead;
-    ahead.slice(i+1).forEach(o=>{ const g=daysTo(pvDate(o))-daysTo(dt); if(g<=5) clash.push({names:[n,o], note:(g===0?"Both on "+daDate(dt):daDate(dt)+" and "+daDate(pvDate(o)))+(lead && lead===pvMeta(o).lead?", same lead: "+lead:""), tag:g===0?"Same day":g+(g===1?" day apart":" days apart")}); });
-    if(lead) PRESENCE.filter(e=>e.p===lead && (e.t==='off' || e.t==='sick') && e.a<=dt && e.b>=dt).forEach(e=>clash.push({names:[n], bad:true, note:lead+", the lead, is "+(e.t==='sick'?"on sick leave":"off")+" "+(e.a===e.b?"on "+daDate(e.a):daDate(e.a)+" to "+daDate(e.b))+". Event on "+daDate(dt), tag:"Lead away"}));
+    const dt = pvDate(n), end = pvEnd(n), lead = pvMeta(n).lead;
+    ahead.slice(i+1).forEach(o=>{ const g=daysTo(pvDate(o))-daysTo(end), one=dt===end && pvDate(o)===pvEnd(o) && g===0; if(g<=5) clash.push({names:[n,o], note:(one?"Both on "+daDate(dt):daRange(n)+" and "+daRange(o))+(lead && lead===pvMeta(o).lead?", same lead: "+lead:""), tag:one?"Same day":g<=0?"Overlapping":g+(g===1?" day apart":" days apart")}); });
+    if(lead) PRESENCE.filter(e=>e.p===lead && (e.t==='off' || e.t==='sick') && e.a<=end && e.b>=dt).forEach(e=>clash.push({names:[n], bad:true, note:lead+", the lead, is "+(e.t==='sick'?"on sick leave":"off")+" "+(e.a===e.b?"on "+daDate(e.a):daDate(e.a)+" to "+daDate(e.b))+". Event on "+daRange(n), tag:"Lead away"}));
   });
   const clashHtml = clash.map(c=>`<div class="da-r"><span>${c.names.map(n=>pBtn(n)).join(" and ")}<small>${escapeHtml(c.note)}</small></span><span class="da-tag${c.bad?' bad':''}">${c.tag}</span></div>`).join("") || '<p class="da-n">No clashes found.</p>';
 
@@ -3800,7 +3819,7 @@ function renderDashboard(){
   if(!pr){ pr = document.createElement('div'); pr.id = 'daPrint'; document.body.appendChild(pr); }
   pr.innerHTML = `<h1>${escapeHtml(document.getElementById('platformTitle').textContent)}</h1><p>Summary, ${daDate(TODAY)} ${TODAY.slice(0,4)}</p>
     <div class="k">${kpi.map(k=>`<div><b>${k[1]}</b>${k[0]}</div>`).join("")}</div>
-    <h2>Next events</h2><table><thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Lead</th><th>Completed</th></tr></thead><tbody>${ahead.slice(0,8).map(n=>`<tr><td>${b(n)}</td><td>${daDate(pvDate(n))} ${pvDate(n).slice(0,4)}${pvMeta(n).status==="Date TBC"?" (TBC)":""}</td><td>${escapeHtml(pvMeta(n).type)}</td><td>${escapeHtml(pvMeta(n).lead||"None")}</td><td>${checks(n).filter(x=>x[1]).length} of 4</td></tr>`).join("") || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
+    <h2>Next events</h2><table><thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Lead</th><th>Completed</th></tr></thead><tbody>${ahead.slice(0,8).map(n=>`<tr><td>${b(n)}</td><td>${daRange(n)} ${pvEnd(n).slice(0,4)}${pvMeta(n).status==="Date TBC"?" (TBC)":""}</td><td>${escapeHtml(pvMeta(n).type)}</td><td>${escapeHtml(pvMeta(n).lead||"None")}</td><td>${checks(n).filter(x=>x[1]).length} of 4</td></tr>`).join("") || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
     ${need.length?`<h2>Needs a decision</h2><ul>${need.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
     ${clash.length?`<h2>Clashes</h2><ul>${clash.slice(0,5).map(c=>`<li>${c.names.map(b).join(" and ")}: ${escapeHtml(c.tag.toLowerCase())}. ${escapeHtml(c.note)}</li>`).join("")}</ul>`:""}
     <h2>By type</h2><p>${cnt('o')} organized, ${cnt('p')} participation${cnt('n')?", "+cnt('n')+" with no type":""}</p>`;
@@ -3819,7 +3838,7 @@ function renderDashboard(){
       <section class="da-c"><h2>Tasks by owner</h2>
         <div class="da-lg"><span><i style="background:${DA_COL.done}"></i>Completed</span><span><i style="background:${DA_COL.n}"></i>Open</span><span><i style="background:${DA_COL.late}"></i>Overdue</span></div>
         ${rows.map(([n,r])=>`<div class="da-o"><span><bdi>${escapeHtml(n)}</bdi></span><p>${bar(r.d,DA_COL.done)}${bar(r.o,DA_COL.n)}${bar(r.l,DA_COL.late)}</p><small>${r.d} done, ${r.o+r.l} open${r.l?` (${r.l} overdue)`:""}</small></div>`).join("")||'<p class="da-n">No tasks yet.</p>'}</section>
-      <section class="da-c"><h2>Next events</h2>${next.map(n=>`<div class="da-r">${pBtn(n)}<span>${daDate(pvDate(n))}</span></div>`).join("")||'<p class="da-n">No upcoming events with a date.</p>'}
+      <section class="da-c"><h2>Next events</h2>${next.map(n=>`<div class="da-r">${pBtn(n)}<span>${daRange(n)}</span></div>`).join("")||'<p class="da-n">No upcoming events with a date.</p>'}
         <h2 style="margin-top:20px">Away in the next 7 days</h2>${away.map(e=>`<div class="da-r"><span><bdi>${escapeHtml(e.p)}</bdi></span><span>${PR_TYPES[e.t]||escapeHtml(e.t)} · ${daDate(e.a)}${e.b!==e.a?" to "+daDate(e.b):""}</span></div>`).join("")||'<p class="da-n">No Presence entries for the next 7 days.</p>'}</section>
     </div>`;
 }
@@ -3914,6 +3933,7 @@ async function ensureDateTBC(){
     "Search tasks, projects, owners, notes...":"ابحث في المهام والمشاريع والمنفذين والملاحظات…","Search project, file or person":"ابحث عن مشروع أو ملف أو شخص","+ Add new value...":"+ إضافة قيمة جديدة…","New name...":"الاسم الجديد…","New list name (e.g. Priority, Location)":"اسم قائمة جديدة (مثل الأولوية أو الموقع)","Name (as in Manage People)":"الاسم (كما في إدارة الأسماء)","Work email":"بريد العمل","Code from your email":"الرمز المرسل إلى بريدك","e.g. Priority":"مثل: الأولوية",
     "Click to rename":"انقر لإعادة التسمية","Close":"إغلاق","Undo":"تراجع","Redo":"إعادة","Undo (Ctrl/Cmd+Z)":"تراجع (Ctrl/Cmd+Z)","Redo (Ctrl+Y / Ctrl/Cmd+Shift+Z)":"إعادة (Ctrl+Y / Ctrl/Cmd+Shift+Z)","Show / hide stats":"القائمة","Show or hide stats":"القائمة","Remove this stat":"إخفاء هذه الإحصائية","Drag to resize":"اسحب لتغيير العرض","Delete task":"حذف المهمة","Hide task":"إخفاء المهمة","Unhide task":"إظهار المهمة","Insert a new task right after this one":"إدراج مهمة بعد هذه","Rename project":"إعادة تسمية المشروع","Project status (optional)":"حالة المشروع (اختياري)","Select this project":"تحديد هذا المشروع","Select all projects shown":"تحديد جميع المشاريع المعروضة","Delete this project and all its tasks":"حذف المشروع وجميع مهامه","Show this project again":"إظهار المشروع مجددًا","Hide this project (you can show it again from Actions → Show Hidden Rows)":"إخفاء المشروع (يمكن إظهاره من الإجراءات ← إظهار المخفي)","Filter by person":"تصفية حسب الموظف","Filter by type":"تصفية حسب النوع","Previous month":"الشهر السابق","Next month":"الشهر التالي","Remove entry":"إزالة الإدخال","Hide column":"إخفاء العمود","Remove column":"إزالة العمود",
     "Click to filter by this owner":"انقر للتصفية حسب هذا المنفذ","Manage Dropdown Lists":"إدارة القوائم المنسدلة",
+    "On now":"جارية الآن","Overlapping":"متداخلة","overlapping":"متداخلة","How many days the event runs":"عدد أيام الفعالية","Show all projects":"عرض جميع المشاريع","Organized ✕":"تنظيم ✕","Participation ✕":"مشاركة ✕","Planned ✕":"مخطط ✕","Not planned ✕":"غير مخطط ✕",
     "Sun":"الأحد","Mon":"الاثنين","Tue":"الثلاثاء","Wed":"الأربعاء","Thu":"الخميس","Fri":"الجمعة","Sat":"السبت",
     "This file is empty.":"هذا الملف فارغ.","That name already exists.":"هذا الاسم موجود بالفعل.","\"Unassigned\" is reserved.":"الاسم \"Unassigned\" محجوز.","Please enter a column name.":"أدخل اسم العمود.","Please name the new list.":"أدخل اسم القائمة الجديدة.","A list with that name already exists.":"توجد قائمة بهذا الاسم.","Delete this task?":"حذف هذه المهمة؟"
   };
@@ -3927,6 +3947,7 @@ async function ensureDateTBC(){
     [/^Data as of (.+)$/, m=>"البيانات حتى \u2066"+m[1]+"\u2069"],
     [/^(\d+) tasks?$/, m=>cnt(m[1],TASK)], [/^(\d+) projects?$/, m=>cnt(m[1],PROJ)],
     [/^(\d+) tasks? in total$/, m=>cnt(m[1],TASK)+" إجمالًا"],
+    [/^(\d+) days?$/, m=>cnt(m[1],DAY)],
     [/^In (\d+) days$/, m=>"خلال "+cnt(m[1],DAY)],
     [/^(\d+) selected$/, m=>"المحدد: "+m[1]],
     [/^(\d+)\/(\d+) completed$/, m=>"مكتمل "+m[1]+" من "+m[2]], [/^(\d+) of (\d+) completed$/, m=>"مكتمل "+m[1]+" من "+m[2]], [/^(\d+) of (\d+)$/, m=>m[1]+" من "+m[2]],
@@ -3936,10 +3957,10 @@ async function ensureDateTBC(){
     [/^Lead: (.+)$/, m=>"مدير المشروع: "+m[1]],
     [/^(Organized|Participation|No type) (\d+)$/, m=>(m[1]==="No type"?"بلا نوع":D[m[1]])+" "+m[2]],
     [/^(\d+) days? apart$/, m=>"بفارق "+cnt(m[1],DAY)],
-    [/^(.+), (?:today|(tomorrow)|(\d+) days left)$/, m=>/^\d/.test(m[1]) ? w(m[1])+"، "+(m[2]?"غدًا":m[3]?"متبقٍ "+cnt(m[3],DAY):"اليوم") : null],
+    [/^(.+), (?:today|(tomorrow)|(\d+) days left|(on now))$/, m=>/^\d/.test(m[1]) ? w(m[1])+"، "+(m[4]?"جارية الآن":m[2]?"غدًا":m[3]?"متبقٍ "+cnt(m[3],DAY):"اليوم") : null],
     [/^Ended (.+)$/, m=>"انتهت في "+w(m[1])],
     [/^Both on (.+?)(?:, same lead: (.+))?$/, m=>"كلتاهما في "+w(m[1])+(m[2]?"، ومدير المشروع نفسه: "+m[2]:"")],
-    [/^(\d+ \w{3}) and (\d+ \w{3})(?:, same lead: (.+))?$/, m=>w(m[1])+" و"+w(m[2])+(m[3]?"، ومدير المشروع نفسه: "+m[3]:"")],
+    [/^(\d+ \w{3}(?: to \d+ \w{3})?) and (\d+ \w{3}(?: to \d+ \w{3})?)(?:, same lead: (.+))?$/, m=>w(m[1])+" و"+w(m[2])+(m[3]?"، ومدير المشروع نفسه: "+m[3]:"")],
     [/^([^:].*), the lead, is (on sick leave|off) (?:on )?(.+)\. Event on (.+)$/, m=>"مدير المشروع "+m[1]+" في "+(m[2]==="off"?"إجازة":"إجازة مرضية")+" "+w(m[3])+"، والفعالية في "+w(m[4])],
     [/^Not in the chart: (.+)\.$/, m=>"خارج الرسم: "+m[1].replace(/(\d+) with no date/,"$1 بلا تاريخ").replace(/(\d+) outside these 12 months/,"$1 خارج هذه الأشهر").replace(", ","، ")],
     [/^Events by month: (.+)$/, m=>"الفعاليات حسب الشهر: "+m[1].replace(MRE,x=>M[x])],
