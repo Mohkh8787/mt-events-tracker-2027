@@ -643,6 +643,28 @@
     #daPrint ul{margin:0;padding-inline-start:18px;}
     #daPrint p{margin:0;color:#666;}
   }
+  .da-rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px;}
+  .da-rings .da-c{padding:14px;}
+  .da-rings .da-ring{gap:8px;}
+  .da-rings .da-ring svg{width:100px;height:100px;}
+  .da-rings .da-rl button,.da-rings .da-rl div{gap:6px;padding:3px 4px;}
+  .da-rings .da-rl small{min-width:0;}
+  @media (max-width:1239px){ .da-rings{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media (max-width:620px){ .da-rings{grid-template-columns:minmax(0,1fr);} }
+  .da-ring{display:flex;align-items:center;gap:14px;}
+  .da-ring svg{flex:none;width:112px;height:112px;}
+  .da-ring path[data-dar],.da-ring circle[data-dar]{cursor:pointer;transition:opacity .15s;}
+  .da-ring path[data-dar]:hover,.da-ring circle[data-dar]:hover{opacity:.78;}
+  .da-ring text{fill:var(--ink);font-size:22px;font-weight:500;}
+  .da-ring text + text{fill:var(--sub);font-size:11px;font-weight:400;}
+  .da-rl{min-width:0;flex:1;}
+  .da-rl button,.da-rl div{display:flex;align-items:center;gap:7px;width:100%;border:none;background:none;color:var(--sub);font-size:13px;padding:4px 6px;border-radius:6px;text-align:start;}
+  .da-rl button{cursor:pointer;}
+  .da-rl button:hover{background:var(--gray-soft);color:var(--ink);}
+  .da-rl i{width:10px;height:10px;border-radius:3px;flex:none;}
+  .da-rl span{flex:1;min-width:0;}
+  .da-rl b{font-weight:500;color:var(--ink);}
+  .da-rl small{font-size:12px;min-width:34px;text-align:end;}
   .da-lg{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--sub);margin-bottom:12px;}
   .da-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;}
   .da-m{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;}
@@ -2040,7 +2062,7 @@ function pvEnsureMeta(name){
   return m;
 }
 const PF = {__organized:['type','Organized'], __participation:['type','Participation'], __planned:['planned','Planned'], __notplanned:['planned','Not planned']};
-function pvPfOk(name){ const f = PF[state.pf]; return !f || pvMeta(name)[f[0]]===f[1]; }
+function pvPfOk(name){ const f = PF[state.pf]; return !f || (pvMeta(name)[f[0]]||'')===f[1]; }
 function pvFilterActive(){ return !!(state.search.trim() || state.project || state.owner || state.status || overdueOnly); }
 function pvClearFilters(){
   state.pf=""; state.search=""; state.project=""; state.owner=""; state.status=""; overdueOnly=false;
@@ -2161,7 +2183,7 @@ function renderProjectsView(list){
   const filt = pvFilterActive();
   const cols = visibleColumns().filter(x=>x.key!=='project');
   const owners = LISTS.Owner || [];
-  let html = `<div class="pv-top">${doneMode ? '' : '<button class="toolBtn primary" id="pvNew" type="button">+ New project</button>'}${PF[state.pf] ? `<button class="pf-chip" id="pfClear" type="button" title="Show all projects">${PF[state.pf][1]} ✕</button>` : ''}
+  let html = `<div class="pv-top">${doneMode ? '' : '<button class="toolBtn primary" id="pvNew" type="button">+ New project</button>'}${PF[state.pf] ? `<button class="pf-chip" id="pfClear" type="button" title="Show all projects">${escapeHtml(PF[state.pf][2]||PF[state.pf][1])} ✕</button>` : ''}
     <label style="font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:6px;">Sort by
       <select id="pvSort" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--card);color:var(--ink);">
         <option value="date-asc"${pvSort==='date-asc'?' selected':''}>Date: earliest first</option>
@@ -3736,6 +3758,33 @@ const DA_COL = {o:"#5b9ee6", p:"#e58a55", n:"#8b8983", done:"#4fae8a", late:"#dc
 const daOpen = new Set(['late']);
 let daMsg = '', daMsgT = null;
 function daDate(iso){ return ISO_RE.test(iso||'') ? (+iso.slice(8))+" "+PR_MONTHS[+iso.slice(5,7)-1].slice(0,3) : ''; }
+// ring charts: each slice (and its line in the list) opens the projects behind it
+const ST_COL = {"Completed":"#4fae8a","WIP":"#5b9ee6","Date TBC":"#d9a441","Stuck":"#dc7a75","For approval":"#9c8fe0","Follow up":"#c98bc0","Approved":"#5fb8ae","Not started":"#a9a7a0","Canceled":"#6b6963"};
+function daRingHtml(title, unit, parts){
+  parts = parts.filter(p=>p.n>0);
+  const total = parts.reduce((s,p)=>s+p.n,0), R = 46, W = 16; let a = -Math.PI/2;
+  const pt = (x,ra)=>(56+ra*Math.cos(x)).toFixed(2)+" "+(56+ra*Math.sin(x)).toFixed(2);
+  const slices = parts.map(p=>{
+    const at = `fill="none" stroke="${p.c}" stroke-width="${W}"${p.k?` data-dar="${escapeHtml(p.k)}"`:''}`;
+    if(parts.length===1) return `<circle cx="56" cy="56" r="${R}" ${at}/>`;
+    const len = p.n/total*2*Math.PI, gap = Math.min(.025, len/4), s = a+gap, e = a+len-gap; a += len;
+    return `<path d="M${pt(s,R)} A${R} ${R} 0 ${e-s>Math.PI?1:0} 1 ${pt(e,R)}" ${at}/>`;
+  }).join("");
+  const list = parts.map(p=>{ const t = p.k?'button':'div'; return `<${t}${p.k?` type="button" data-dar="${escapeHtml(p.k)}"`:''}><i style="background:${p.c}"></i><span>${escapeHtml(p.l)}</span><b>${p.n}</b><small>${Math.round(p.n/total*100)}%</small></${t}>`; }).join("");
+  return `<section class="da-c"><h2>${title}</h2>${total ? `<div class="da-ring"><svg viewBox="0 0 112 112" aria-hidden="true">${slices || ''}<text x="56" y="58" text-anchor="middle">${total}</text><text x="56" y="73" text-anchor="middle">${unit}</text></svg><div class="da-rl">${list}</div></div>` : '<p class="da-n">Nothing to show yet.</p>'}</section>`;
+}
+function daRingOpen(k){
+  const i = k.indexOf(':'), f = k.slice(0,i), v = k.slice(i+1);
+  pvClearFilters();
+  if(f==='task'){ if(v==='late') overdueOnly = true; else { state.status = 'Completed'; fStatus.value = 'Completed'; } }
+  else {
+    let key = Object.keys(PF).find(x=>PF[x][0]===f && PF[x][1]===v);
+    if(!key){ key = '__pf_'+k; PF[key] = [f, v, v || {type:'No type', planned:'Not set', status:'No status'}[f]]; }
+    state.pf = key;
+  }
+  setView('projects');
+  window.scrollTo({top:0});
+}
 function daRange(n){ const s = pvDate(n), e = pvEnd(n); return s===e ? daDate(s) : daDate(s)+" to "+daDate(e); }
 function renderDashboard(){
   const host = document.getElementById('dashboardView');
@@ -3824,9 +3873,19 @@ function renderDashboard(){
     ${clash.length?`<h2>Clashes</h2><ul>${clash.slice(0,5).map(c=>`<li>${c.names.map(b).join(" and ")}: ${escapeHtml(c.tag.toLowerCase())}. ${escapeHtml(c.note)}</li>`).join("")}</ul>`:""}
     <h2>By type</h2><p>${cnt('o')} organized, ${cnt('p')} participation${cnt('n')?", "+cnt('n')+" with no type":""}</p>`;
 
+  const tally = (f,none)=>{ const c = {}; names.forEach(n=>{ const v = pvMeta(n)[f]||''; c[v] = (c[v]||0)+1; }); return Object.keys(c).map(v=>({k:f+':'+v, l:v||none, n:c[v], v})); };
+  const inOrder = (list,order)=>list.sort((a,b)=>{ const x = order.indexOf(a.v), y = order.indexOf(b.v); return (a.v===''?99:x<0?98:x)-(b.v===''?99:y<0?98:y); });
+  const paint = (list,col)=>list.map(p=>Object.assign(p,{c:col[p.v]||DA_COL.n}));
+  const nLate = counted.filter(late).length, nDone = counted.filter(done).length;
+  const rings = daRingHtml('Organized and participation','Projects',paint(inOrder(tally('type','No type'),['Organized','Participation']),{Organized:DA_COL.o,Participation:DA_COL.p}))
+    + daRingHtml('Planned and not planned','Projects',paint(inOrder(tally('planned','Not set'),['Planned','Not planned']),{'Planned':DA_COL.done,'Not planned':'#d9a441'}))
+    + daRingHtml('Project status','Projects',paint(inOrder(tally('status','No status'),Object.keys(ST_COL)),ST_COL))
+    + daRingHtml('Task progress','Tasks',[{k:'task:done',l:'Completed',n:nDone,c:DA_COL.done},{l:'Open',n:counted.length-nDone-nLate,c:DA_COL.n},{k:'task:late',l:'Overdue',n:nLate,c:DA_COL.late}]);
+
   host.innerHTML = `
     <div class="da-top"><button type="button" class="toolBtn" id="daPdf">Save summary as PDF</button></div>
     <div class="da-k">${kpi.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>
+    <div class="da-rings">${rings}</div>
     <div class="da-g">
       <section class="da-c"><h2>Needs attention</h2><div class="da-ok" id="daOk" aria-live="polite">${escapeHtml(daMsg)}</div>${att.length?att.map(a=>`<details data-da="${a[0]}"${daOpen.has(a[0])?" open":""}><summary><b>${a[2].length}</b> ${a[1]}</summary><div class="da-l">${a[2].join("")}</div></details>`).join(""):'<p class="da-n">Nothing needs attention right now.</p>'}</section>
       <section class="da-c"><h2>Event readiness</h2>${readyHtml}</section>
@@ -3853,6 +3912,7 @@ function renderDashboard(){
   }
   host.addEventListener('click', e=>{
     if(e.target.closest('#daPdf')){ printSummary(); return; }
+    const ring = e.target.closest('[data-dar]'); if(ring){ daRingOpen(ring.dataset.dar); return; }
     const p = e.target.closest('[data-dap]'), t = e.target.closest('[data-dat]');
     if(p) jumpToProject(p.dataset.dap);
     else if(t){ const d = DATA.find(x=>String(x.id)===t.dataset.dat); if(d) jumpToTask(d.id); }
@@ -3933,6 +3993,7 @@ async function ensureDateTBC(){
     "Search tasks, projects, owners, notes...":"ابحث في المهام والمشاريع والمنفذين والملاحظات…","Search project, file or person":"ابحث عن مشروع أو ملف أو شخص","+ Add new value...":"+ إضافة قيمة جديدة…","New name...":"الاسم الجديد…","New list name (e.g. Priority, Location)":"اسم قائمة جديدة (مثل الأولوية أو الموقع)","Name (as in Manage People)":"الاسم (كما في إدارة الأسماء)","Work email":"بريد العمل","Code from your email":"الرمز المرسل إلى بريدك","e.g. Priority":"مثل: الأولوية",
     "Click to rename":"انقر لإعادة التسمية","Close":"إغلاق","Undo":"تراجع","Redo":"إعادة","Undo (Ctrl/Cmd+Z)":"تراجع (Ctrl/Cmd+Z)","Redo (Ctrl+Y / Ctrl/Cmd+Shift+Z)":"إعادة (Ctrl+Y / Ctrl/Cmd+Shift+Z)","Show / hide stats":"القائمة","Show or hide stats":"القائمة","Remove this stat":"إخفاء هذه الإحصائية","Drag to resize":"اسحب لتغيير العرض","Delete task":"حذف المهمة","Hide task":"إخفاء المهمة","Unhide task":"إظهار المهمة","Insert a new task right after this one":"إدراج مهمة بعد هذه","Rename project":"إعادة تسمية المشروع","Project status (optional)":"حالة المشروع (اختياري)","Select this project":"تحديد هذا المشروع","Select all projects shown":"تحديد جميع المشاريع المعروضة","Delete this project and all its tasks":"حذف المشروع وجميع مهامه","Show this project again":"إظهار المشروع مجددًا","Hide this project (you can show it again from Actions → Show Hidden Rows)":"إخفاء المشروع (يمكن إظهاره من الإجراءات ← إظهار المخفي)","Filter by person":"تصفية حسب الموظف","Filter by type":"تصفية حسب النوع","Previous month":"الشهر السابق","Next month":"الشهر التالي","Remove entry":"إزالة الإدخال","Hide column":"إخفاء العمود","Remove column":"إزالة العمود",
     "Click to filter by this owner":"انقر للتصفية حسب هذا المنفذ","Manage Dropdown Lists":"إدارة القوائم المنسدلة",
+    "Organized and participation":"التنظيم والمشاركة","Planned and not planned":"المخطط وغير المخطط","Project status":"حالة المشاريع","Task progress":"تقدّم المهام","Tasks":"المهام","No type":"بلا نوع","Not set":"غير محدد","No status":"بلا حالة","Nothing to show yet.":"لا يوجد ما يُعرض بعد.",
     "On now":"جارية الآن","Overlapping":"متداخلة","overlapping":"متداخلة","How many days the event runs":"عدد أيام الفعالية","Show all projects":"عرض جميع المشاريع","Organized ✕":"تنظيم ✕","Participation ✕":"مشاركة ✕","Planned ✕":"مخطط ✕","Not planned ✕":"غير مخطط ✕",
     "Sun":"الأحد","Mon":"الاثنين","Tue":"الثلاثاء","Wed":"الأربعاء","Thu":"الخميس","Fri":"الجمعة","Sat":"السبت",
     "This file is empty.":"هذا الملف فارغ.","That name already exists.":"هذا الاسم موجود بالفعل.","\"Unassigned\" is reserved.":"الاسم \"Unassigned\" محجوز.","Please enter a column name.":"أدخل اسم العمود.","Please name the new list.":"أدخل اسم القائمة الجديدة.","A list with that name already exists.":"توجد قائمة بهذا الاسم.","Delete this task?":"حذف هذه المهمة؟"
@@ -3947,6 +4008,7 @@ async function ensureDateTBC(){
     [/^Data as of (.+)$/, m=>"البيانات حتى \u2066"+m[1]+"\u2069"],
     [/^(\d+) tasks?$/, m=>cnt(m[1],TASK)], [/^(\d+) projects?$/, m=>cnt(m[1],PROJ)],
     [/^(\d+) tasks? in total$/, m=>cnt(m[1],TASK)+" إجمالًا"],
+    [/^(.+) ✕$/, m=>w(m[1])+" ✕"],
     [/^(\d+) days?$/, m=>cnt(m[1],DAY)],
     [/^In (\d+) days$/, m=>"خلال "+cnt(m[1],DAY)],
     [/^(\d+) selected$/, m=>"المحدد: "+m[1]],
