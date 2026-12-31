@@ -626,23 +626,12 @@
   .da-tag{font-size:12px;padding:3px 9px;border-radius:7px;background:var(--amber-soft);color:var(--amber) !important;}
   .da-tag.bad{background:var(--red-soft);color:var(--red) !important;}
   .da-r .doc-btn{border:1px solid var(--line);padding:5px 10px;font-size:12.5px;white-space:nowrap;}
-  #daPrint{display:none;}
-  @media print{
-    @page{size:A4;margin:16mm;}
-    html.sum-print,html.sum-print body{background:#fff !important;}
-    html.sum-print body > *:not(#daPrint){display:none !important;}
-    html.sum-print #daPrint{display:block;color:#222;font-size:12px;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    #daPrint h1{font-size:20px;margin:0;color:#222;}
-    #daPrint h2{font-size:14px;margin:16px 0 6px;color:#222;}
-    #daPrint .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
-    #daPrint .k div{background:#f1f2f4;border-radius:6px;padding:9px 12px;color:#555;}
-    #daPrint .k b{display:block;font-size:19px;font-weight:500;color:#222;}
-    #daPrint table{font-size:12px;color:#222;}
-    #daPrint th{color:#666;text-align:start;padding:5px 8px 5px 0;border-bottom:1px solid #bbb;cursor:auto;}
-    #daPrint td{padding:5px 8px 5px 0;border-bottom:1px solid #e3e3e3;}
-    #daPrint ul{margin:0;padding-inline-start:18px;}
-    #daPrint p{margin:0;color:#666;}
-  }
+  /* "Save as PDF": the Dashboard itself on one page, in the same size, colors and language as on screen */
+  html.dash-print,html.dash-print body{background:var(--bg) !important;}
+  html.dash-print *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;transition:none !important;}
+  html.dash-print .wrap > .panel,html.dash-print .da-top,html.dash-print .hdr-right > *:not(#updatedLine),html.dash-print #roBanner{display:none !important;}
+  html.dash-print .wrap{padding-bottom:28px;}
+  html.dash-print .da-c{break-inside:avoid;}
   .da-rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px;}
   .da-rings .da-c{padding:14px;}
   .da-rings .da-ring{gap:8px;}
@@ -3861,18 +3850,6 @@ function renderDashboard(){
   });
   const clashHtml = clash.map(c=>`<div class="da-r"><span>${c.names.map(n=>pBtn(n)).join(" and ")}<small>${escapeHtml(c.note)}</small></span><span class="da-tag${c.bad?' bad':''}">${c.tag}</span></div>`).join("") || '<p class="da-n">No clashes found.</p>';
 
-  // the one-page summary that "Save summary as PDF" prints
-  const b = n=>`<bdi>${escapeHtml(n)}</bdi>`;
-  const need = [past.length&&`${past.length} past their date and still open: ${past.slice(0,4).map(b).join(", ")}${past.length>4?" and more":""}`, noLead.length&&`${noLead.length} with no lead: ${noLead.slice(0,4).map(b).join(", ")}${noLead.length>4?" and more":""}`, lateT.length&&`${lateT.length} overdue task${lateT.length===1?"":"s"}`, noReport.length&&`${noReport.length} finished with no report: ${noReport.slice(0,4).map(b).join(", ")}${noReport.length>4?" and more":""}`].filter(Boolean);
-  let pr = document.getElementById('daPrint');
-  if(!pr){ pr = document.createElement('div'); pr.id = 'daPrint'; document.body.appendChild(pr); }
-  pr.innerHTML = `<h1>${escapeHtml(document.getElementById('platformTitle').textContent)}</h1><p>Summary, ${daDate(TODAY)} ${TODAY.slice(0,4)}</p>
-    <div class="k">${kpi.map(k=>`<div><b>${k[1]}</b>${k[0]}</div>`).join("")}</div>
-    <h2>Next events</h2><table><thead><tr><th>Event</th><th>Date</th><th>Type</th><th>Lead</th><th>Completed</th></tr></thead><tbody>${ahead.slice(0,8).map(n=>`<tr><td>${b(n)}</td><td>${daRange(n)} ${pvEnd(n).slice(0,4)}${pvMeta(n).status==="Date TBC"?" (TBC)":""}</td><td>${escapeHtml(pvMeta(n).type)}</td><td>${escapeHtml(pvMeta(n).lead||"None")}</td><td>${checks(n).filter(x=>x[1]).length} of 4</td></tr>`).join("") || '<tr><td colspan="5">None</td></tr>'}</tbody></table>
-    ${need.length?`<h2>Needs a decision</h2><ul>${need.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
-    ${clash.length?`<h2>Clashes</h2><ul>${clash.slice(0,5).map(c=>`<li>${c.names.map(b).join(" and ")}: ${escapeHtml(c.tag.toLowerCase())}. ${escapeHtml(c.note)}</li>`).join("")}</ul>`:""}
-    <h2>By type</h2><p>${cnt('o')} organized, ${cnt('p')} participation${cnt('n')?", "+cnt('n')+" with no type":""}</p>`;
-
   const tally = (f,none)=>{ const c = {}; names.forEach(n=>{ const v = pvMeta(n)[f]||''; c[v] = (c[v]||0)+1; }); return Object.keys(c).map(v=>({k:f+':'+v, l:v||none, n:c[v], v})); };
   const inOrder = (list,order)=>list.sort((a,b)=>{ const x = order.indexOf(a.v), y = order.indexOf(b.v); return (a.v===''?99:x<0?98:x)-(b.v===''?99:y<0?98:y); });
   const paint = (list,col)=>list.map(p=>Object.assign(p,{c:col[p.v]||DA_COL.n}));
@@ -3883,7 +3860,7 @@ function renderDashboard(){
     + daRingHtml('Task progress','Tasks',[{k:'task:done',l:'Completed',n:nDone,c:DA_COL.done},{l:'Open',n:counted.length-nDone-nLate,c:DA_COL.n},{k:'task:late',l:'Overdue',n:nLate,c:DA_COL.late}]);
 
   host.innerHTML = `
-    <div class="da-top"><button type="button" class="toolBtn" id="daPdf">Save summary as PDF</button></div>
+    <div class="da-top"><button type="button" class="toolBtn" id="daPdf">Save as PDF</button></div>
     <div class="da-k">${kpi.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join("")}</div>
     <div class="da-rings">${rings}</div>
     <div class="da-g">
@@ -3903,15 +3880,20 @@ function renderDashboard(){
 }
 (function(){
   const host = document.getElementById('dashboardView');
-  function printSummary(){
-    const root = document.documentElement, title = document.title;
-    root.classList.add('sum-print'); document.title = 'Events summary ' + TODAY;   // becomes the PDF's file name
-    const end = ()=>{ root.classList.remove('sum-print'); document.title = title; window.removeEventListener('afterprint', end); };
+  function printDashboard(){
+    const root = document.documentElement, title = document.title, page = document.createElement('style');
+    root.classList.add('dash-print');
+    // one page exactly as big as the Dashboard is on this screen
+    const w = root.clientWidth, h = Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height) + 4;
+    page.textContent = `@media print{ @page{ size:${w}px ${h}px; margin:0; } }`;
+    document.head.appendChild(page);
+    document.title = 'Events dashboard ' + TODAY;   // becomes the PDF's file name
+    const end = ()=>{ root.classList.remove('dash-print'); page.remove(); document.title = title; window.removeEventListener('afterprint', end); };
     window.addEventListener('afterprint', end);
     window.print();
   }
   host.addEventListener('click', e=>{
-    if(e.target.closest('#daPdf')){ printSummary(); return; }
+    if(e.target.closest('#daPdf')){ printDashboard(); return; }
     const ring = e.target.closest('[data-dar]'); if(ring){ daRingOpen(ring.dataset.dar); return; }
     const p = e.target.closest('[data-dap]'), t = e.target.closest('[data-dat]');
     if(p) jumpToProject(p.dataset.dap);
@@ -3985,7 +3967,7 @@ async function ensureDateTBC(){
     "Task":"المهمة","Owner":"المنفذ","People":"الأسماء","Supervisor":"المشرف","Due Date":"تاريخ الاستحقاق","Notes":"الملاحظات","Next Step":"الخطوة التالية","+ add":"+ إضافة","+ add date":"+ إضافة تاريخ","+ choose":"+ اختيار","+ set project":"+ تحديد المشروع","+ Add task to this project":"+ إضافة مهمة للمشروع","No tasks yet.":"لا توجد مهام بعد.","No tasks yet":"لا توجد مهام بعد","No tasks match the current filters.":"لا توجد مهام مطابقة للتصفية.","Hide":"إخفاء","Unhide":"إظهار","Delete":"حذف","Remove":"إزالة","total":"إجمالًا",
     "Planning document":"العرض التحضيري","Report":"التقرير الختامي","Nothing uploaded yet.":"لم يُرفع شيء بعد.","Upload":"رفع","Replace":"استبدال","Download":"تنزيل","Upload report":"رفع التقرير الختامي","File":"الملف","Size":"الحجم","Uploaded by":"رفعه","Date":"التاريخ","Type":"النوع","All types":"جميع الأنواع","Include earlier versions":"تضمين الإصدارات السابقة","earlier version":"إصدار سابق","project deleted":"مشروع محذوف","No documents yet. Open a project on the Projects tab and upload its planning document or report there.":"لا توجد مستندات بعد. افتح مشروعًا من تبويب المشاريع وارفع العرض التحضيري أو التقرير الختامي.","Nothing matches this search.":"لا توجد نتائج مطابقة.","No documents match.":"لا توجد نتائج مطابقة.",
     "Off day":"إجازة","Sick leave":"إجازة مرضية","Remote":"عمل عن بُعد","Build up":"تجهيز الموقع","Site visit":"زيارة موقع","Site visit days this month":"أيام زيارات المواقع هذا الشهر","Off days this month":"أيام الإجازات هذا الشهر","Sick days this month":"أيام الإجازات المرضية هذا الشهر","Remote days this month":"أيام العمل عن بُعد هذا الشهر","Build up days this month":"أيام تجهيز الموقع هذا الشهر","Everyone":"الجميع","Everyone is in the office.":"الجميع في المكتب.","Person":"الموظف","From":"من","To":"إلى","Add entry":"إضافة","Undo remove":"تراجع عن الإزالة","Pick a person first":"اختر الموظف أولًا","Pick a start date first":"اختر تاريخ البداية أولًا","The end date can't be before the start date":"لا يمكن أن يسبق تاريخ النهاية تاريخ البداية",
-    "Projects past their date, still open":"مشاريع تجاوزت موعدها ولم تُغلق","Overdue tasks":"المهام المتأخرة","Projects with no lead":"مشاريع بلا مدير مشروع","Tasks with no owner":"مهام بلا منفذ","Projects with no date":"مشاريع بلا تاريخ","Tasks completed":"المهام المكتملة","Events in next 30 days":"فعاليات خلال 30 يومًا","Needs attention":"يحتاج إلى متابعة","Nothing needs attention right now.":"لا شيء يحتاج إلى متابعة الآن.","Event readiness":"جاهزية الفعاليات","No events in the next 90 days.":"لا توجد فعاليات خلال 90 يومًا.","Events by month":"الفعاليات حسب الشهر","Tasks by owner":"المهام حسب المنفذ","Open":"مفتوحة","Next events":"الفعاليات القادمة","No upcoming events with a date.":"لا توجد فعاليات قادمة بتاريخ محدد.","Away in the next 7 days":"الغياب خلال 7 أيام","No Presence entries for the next 7 days.":"لا توجد إدخالات في الحضور خلال 7 أيام.","Missing reports":"التقارير الختامية الناقصة","Every finished event has its report.":"جميع الفعاليات المنتهية لها تقارير ختامية.","Clash warnings":"تنبيهات التعارض","No clashes found.":"لا يوجد تعارض.","Loading documents…":"جارٍ تحميل المستندات…","Date confirmed":"تأكيد التاريخ","Choose lead":"اختر مدير المشروع","Choose owner":"اختر المنفذ","Save summary as PDF":"حفظ الملخص PDF","Lead away":"مدير المشروع غائب","Same day":"اليوم نفسه","and":"و","Done":"مكتمل","Missing":"ناقص",
+    "Projects past their date, still open":"مشاريع تجاوزت موعدها ولم تُغلق","Overdue tasks":"المهام المتأخرة","Projects with no lead":"مشاريع بلا مدير مشروع","Tasks with no owner":"مهام بلا منفذ","Projects with no date":"مشاريع بلا تاريخ","Tasks completed":"المهام المكتملة","Events in next 30 days":"فعاليات خلال 30 يومًا","Needs attention":"يحتاج إلى متابعة","Nothing needs attention right now.":"لا شيء يحتاج إلى متابعة الآن.","Event readiness":"جاهزية الفعاليات","No events in the next 90 days.":"لا توجد فعاليات خلال 90 يومًا.","Events by month":"الفعاليات حسب الشهر","Tasks by owner":"المهام حسب المنفذ","Open":"مفتوحة","Next events":"الفعاليات القادمة","No upcoming events with a date.":"لا توجد فعاليات قادمة بتاريخ محدد.","Away in the next 7 days":"الغياب خلال 7 أيام","No Presence entries for the next 7 days.":"لا توجد إدخالات في الحضور خلال 7 أيام.","Missing reports":"التقارير الختامية الناقصة","Every finished event has its report.":"جميع الفعاليات المنتهية لها تقارير ختامية.","Clash warnings":"تنبيهات التعارض","No clashes found.":"لا يوجد تعارض.","Loading documents…":"جارٍ تحميل المستندات…","Date confirmed":"تأكيد التاريخ","Choose lead":"اختر مدير المشروع","Choose owner":"اختر المنفذ","Save as PDF":"حفظ PDF","Lead away":"مدير المشروع غائب","Same day":"اليوم نفسه","and":"و","Done":"مكتمل","Missing":"ناقص",
     "Event":"الفعالية","None":"لا يوجد","Needs a decision":"يحتاج إلى قرار","Clashes":"التعارضات","By type":"حسب النوع",
     "Add":"إضافة","Name":"الاسم","Email":"البريد الإلكتروني","Role":"الصلاحية","Admin":"مدير النظام","Editor":"محرر","Viewer (view only)":"مشاهد (عرض فقط)","you":"أنت","Add person":"إضافة شخص","Loading…":"جارٍ التحميل…","Could not load the team list.":"تعذر تحميل قائمة الفريق.","Only people on this list can sign in. Admin can change everything and manage this list. Editor can change data. Viewer can only look.":"يمكن فقط لمن في هذه القائمة تسجيل الدخول. مدير النظام يغيّر جميع البيانات ويدير القائمة، والمحرر يعدّل البيانات، والمشاهد يطّلع فقط.",
     "+ Add name":"+ إضافة اسم","No names yet.":"لا توجد أسماء بعد.","Delete list":"حذف القائمة","+ Create List":"+ إنشاء قائمة","+ Create new list…":"+ إنشاء قائمة جديدة…","No values yet":"لا توجد قيم بعد","(custom)":"(مخصص)","Add a Column":"إضافة عمود","Add Column":"إضافة عمود","Column name":"اسم العمود","Field type":"نوع الحقل","Text":"نص","Long text":"نص طويل","Dropdown list":"قائمة منسدلة","Allow selecting multiple values":"السماح باختيار أكثر من قيمة","Use list":"استخدام القائمة","New list name":"اسم القائمة الجديدة","show less":"عرض أقل",
